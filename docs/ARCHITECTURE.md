@@ -66,6 +66,7 @@ UNKNOWN/
 - Workspace: world instances and map integration.
 
 ## 3. Suggested server services
+- NetworkService: remote creation, request validation, rate limiting (implemented M1).
 - PlayerService: player lifecycle and state.
 - MatchService: session state and transitions.
 - InventoryService: authoritative item ownership.
@@ -100,13 +101,15 @@ UNKNOWN/
 | Filesystem | Roblox |
 |---|---|
 | `src/ReplicatedStorage/{Shared,Config,Remotes}` | `ReplicatedStorage.{Shared,Config,Remotes}` |
+| `src/ServerScriptService/Bootstrap.server.lua` | `ServerScriptService.Bootstrap` (Script) |
 | `src/ServerScriptService/{Services,AI}` | `ServerScriptService.{Services,AI}` |
+| `src/StarterPlayer/StarterPlayerScripts/Bootstrap.client.lua` | `StarterPlayer.StarterPlayerScripts.Bootstrap` (LocalScript) |
 | `src/StarterPlayer/StarterPlayerScripts/{Controllers,Components}` | `StarterPlayer.StarterPlayerScripts.{Controllers,Components}` |
 | `src/StarterGui` | `StarterGui` (`$ignoreUnknownInstances: true`) |
 
 - Services themselves have no `$path`, so Rojo leaves any Studio-created instance in them untouched. Rojo fully owns the mapped folders: anything inside them that is not on disk is removed on sync.
 - `Workspace` (map) and `ServerStorage/Assets` (imported models) are **Studio-managed and not mapped**. Giving them a `$path` would make Rojo delete Studio-built content. `src/Workspace/` and `src/ServerStorage/Assets/` from §1 are therefore not created.
-- The bootstrap scripts (M1-01/M1-02) are added to the project file as explicit entries when they are created.
+- The bootstrap scripts are explicit entries in the project file because their parent services are not `$path`-mapped.
 - `.gitkeep` files are excluded with `globIgnorePaths`.
 - `src/ReplicatedStorage/Shared/RojoSyncCheck.lua` exists only to verify sync (M0-07). Remove it in M1.
 
@@ -131,3 +134,32 @@ Remote names: verb + noun, e.g. `RequestItemPickup`.
 - Services should communicate through explicit interfaces/events rather than hidden cross-module state.
 - Avoid circular requires.
 - Bootstrap should initialize dependencies in a documented order.
+
+## 9. Bootstrap and module lifecycle (M1-01/M1-02)
+- `Bootstrap.server.lua` loads `ServerScriptService.Services` in `SERVICE_ORDER`; `Bootstrap.client.lua` loads `PlayerScripts.Controllers` in `CONTROLLER_ORDER`. Both use `Shared/Lifecycle`.
+- The order list is the documented initialization order. A new service/controller is not started until it is added to the list; unlisted ModuleScripts produce a warning.
+- Module contract: a ModuleScript returns a table with optional `init()` and `start()`.
+  - `init` runs for every module in order before any `start`. Set up own state; do not use other modules' runtime state.
+  - `start` runs for every module in order after all `init`. Connect events and spawn loops here.
+  - Neither may yield. Long-running work goes in `task.spawn`/`task.delay` inside `start`.
+  - Modules may `require` siblings directly; avoid circular requires.
+  - Private helpers of a service live as children of it (`Services/MatchService/init.lua` + `MatchRules.lua`), not as siblings, so the loader does not treat them as services.
+- Current server order: `NetworkService` → `PlayerService` → `MatchService`.
+
+## 10. Shared modules (M1)
+| Module | Purpose |
+|---|---|
+| `Shared/Attributes` | Attribute name constants (`BootstrapState`, `MatchState`, `MatchPhaseEndsAt`, `PlayerState`, `IsReady`) |
+| `Shared/GameState` | `MatchState` / `PlayerState` types and transition tables |
+| `Shared/StateMachine` | Generic validated FSM over a transition table |
+| `Shared/Signal` | Synchronous event with per-handler error isolation |
+| `Shared/RateLimiter` | Token bucket per key (injectable clock) |
+| `Shared/Validate` | Remote argument validators |
+| `Shared/Logger` | `[UNKNOWN][System]` logging; `debug` only in Studio |
+| `Shared/Lifecycle` | Ordered `init`/`start` loader used by both bootstraps |
+| `Config/MatchConfig` | Match tuning values |
+| `Remotes/RemoteDefinitions` | Remote registry: argument schema + rate limit per request |
+
+Pure modules (`StateMachine`, `Signal`, `RateLimiter`, `Validate`, `GameState`, `MatchRules`) must not use Roblox APIs so they stay unit-testable in Lune.
+- Any load, duplicate-name, `Init` or `Start` failure stops startup and logs the module name with a traceback.
+- Server state is published as the `BootstrapState` attribute on `ReplicatedStorage`: `Starting` → `Ready` | `Failed`. The client starts controllers only on `Ready`, warns after 10 s of waiting, and does not start controllers on `Failed`. This attribute is a startup signal, not a security boundary.

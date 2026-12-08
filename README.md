@@ -33,7 +33,7 @@ Also: `CLAUDE.md` (Claude session instructions), `assets/ASSET_REGISTRY.md` (imp
    ```
 3. Install the VS Code extensions recommended in `.vscode/extensions.json`.
 4. `rojo serve`, open the place in Studio, connect via the Rojo plugin.
-5. Checks: `stylua --check src` and `selene src`.
+5. Checks: see `docs/TECHNICAL_DESIGN.md` §10 "Running checks" (format, lint, unit tests, build, type check).
 
 ## Project principles
 1. Build a playable vertical slice early.

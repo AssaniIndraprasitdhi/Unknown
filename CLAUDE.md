@@ -22,6 +22,9 @@ Follow the milestone order in `docs/DEVELOPMENT_TASKS.md`. Do not start the next
 5. Update docs after relevant changes.
 6. Rojo maps only code folders. Never give Workspace, ServerStorage or StarterGui a Rojo `$path` without `$ignoreUnknownInstances: true` — it would delete Studio-built content.
 
+## Checks (run before reporting a task done)
+`stylua --check src tests`, `selene src`, `lune run tests/run`, `rojo build -o build/test.rbxlx`, and the `luau-lsp analyze` command in `docs/TECHNICAL_DESIGN.md` §10. Tools come from `rokit.toml` (`~/.rokit/bin`). Pure modules must stay free of Roblox APIs so Lune can test them.
+
 ## Response format per task
 1. Requirement analysis
 2. Affected files

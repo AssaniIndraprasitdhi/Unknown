@@ -65,6 +65,23 @@ Initial remote candidates:
 
 Prefer server-to-client presentation events over replicating high-frequency internal AI details. Do not send unnecessary data.
 
+### Implemented remotes (M1)
+Defined in `Remotes/RemoteDefinitions`; RemoteEvents are created by `NetworkService.init` inside `ReplicatedStorage.Remotes`.
+
+| Name | Direction | Payload | Rate limit | Server checks |
+|---|---|---|---|---|
+| `RequestSetReady` | Client → Server | `isReady: boolean` | burst 3, 1/s | player in game, match in `Waiting`/`Preparing` |
+
+`NetworkService` pipeline for every request: player still in game → per-player rate limit → exact argument count → per-argument validator → handler bound → handler runs inside `xpcall`. Rejections are dropped silently for the client and logged at most once per 5 s per player.
+
+### State replication (M1)
+Persistent state is replicated with attributes instead of remotes, so late joiners receive current values and clients cannot change server values:
+- `ReplicatedStorage.BootstrapState`: `Starting` | `Ready` | `Failed`
+- `ReplicatedStorage.MatchState`: current `MatchState`
+- `ReplicatedStorage.MatchPhaseEndsAt`: `Workspace:GetServerTimeNow()` deadline of a timed phase (`Preparing`, `Completed`, `Failed`), otherwise nil
+- `Player.PlayerState`: current `PlayerState`
+- `Player.IsReady`: lobby readiness
+
 ## 5. Interaction validation
 For every interaction request, validate:
 1. Player character exists and is alive/eligible.
@@ -94,6 +111,22 @@ Match states: Waiting, Preparing, InProgress, Extraction, Completed, Failed.
 Player states: Alive, Downed, Dead, Spectating, Escaped.
 
 Transitions must be explicit and validated by server-owned services. Define what happens when the host/player leaves, a player disconnects, or the last eligible player is eliminated.
+
+### Implemented rules (M1)
+Transition tables live in `Shared/GameState`.
+
+Match: `Waiting → Preparing`, `Preparing → Waiting | InProgress`, `InProgress → Extraction | Failed`, `Extraction → Completed | Failed`, `Completed → Waiting`, `Failed → Waiting`.
+
+Player: `Alive → Downed | Dead | Escaped | Spectating`, `Downed → Alive | Dead`, `Dead → Spectating | Alive`, `Spectating → Alive`, `Escaped → Spectating | Alive`.
+
+- **Start:** `Waiting → Preparing` when player count ≥ `MIN_PLAYERS` and every player is ready. Preparing returns to `Waiting` as soon as that stops being true (unready, new unready joiner). After `PREPARING_SECONDS` → `InProgress`. There is no host; any player's readiness counts equally.
+- **Join:** in `Waiting`/`Preparing` the player spawns and is unready. In any other match state the player becomes `Spectating` and does not spawn.
+- **Death:** Humanoid death sets `Alive`/`Downed` → `Dead`. In the lobby the player respawns after `LOBBY_RESPAWN_SECONDS`. During a match the player stays `Dead`.
+- **Outcome:** during `InProgress`/`Extraction`, when no player is `Alive` or `Downed`: `Completed` if anyone `Escaped`, otherwise `Failed`. A disconnect is evaluated the same way; everyone leaving → `Failed`.
+- **Reset:** after `RESULTS_SECONDS` in `Completed`/`Failed` → `Waiting`; every player returns to `Alive`, readiness clears, and characters respawn.
+- **Bootstrap failure:** in live servers players are kicked with a rejoin message; in Studio they stay for debugging.
+- Characters never auto-load (`Players.CharacterAutoLoads = false`, set in the Rojo project and in `PlayerService.init`). `PlayerService.spawnCharacter` is the only spawn path.
+- In Studio, `MatchConfig.STUDIO_AUTO_READY` marks players ready automatically so playtests reach `InProgress` without input.
 
 ## 8. Persistence
 Persist only durable player progression/settings/statistics. Do not write transient movement, monster state, or every interaction to persistent storage.
@@ -131,6 +164,20 @@ Unit tests: state transitions, inventory rules, objective prerequisites, validat
 Integration tests: pickup → inventory → objective; keycard → door; monster detect → chase → attack; downed → revive; extraction → result.
 Multiplayer tests: 1, 2, and 4 players; simultaneous pickup; disconnect during puzzle; reconnect; player death during extraction.
 Security tests: spoofed target, invalid item ID, out-of-range request, request spam, repeated completion request.
+
+### Running checks (M1)
+Tools are pinned in `rokit.toml`. From the repo root:
+```
+stylua --check src tests
+selene src
+lune run tests/run
+rojo build -o build/test.rbxlx
+rojo sourcemap default.project.json -o sourcemap.json
+luau-lsp analyze --platform roblox --sourcemap sourcemap.json --definitions @roblox=build/globalTypes.d.luau src
+```
+`build/globalTypes.d.luau` is downloaded from `https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau` (not committed).
+
+Unit tests (`tests/unit/*.spec.luau`) cover pure modules only and run in Lune. Each spec returns a table of named test functions; register new specs in `tests/run.luau`. Roblox-dependent behavior is verified with Studio test plans.
 
 ## 11. Error handling and observability
 Use consistent structured log prefixes by system. Log unexpected failures and rejected invalid requests with enough context for debugging, but avoid flooding logs or exposing sensitive internals to clients. Add development-only diagnostics for AI state, match state, and objective progression.

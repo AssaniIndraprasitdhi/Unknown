@@ -8,27 +8,27 @@ A 24–32 week initial planning window for a solo developer. This is a planning 
 - [x] M0-01 Create Git repository.
 - [x] M0-02 Create repository folder structure.
 - [ ] M0-03 Install/configure VS Code. (workspace settings and recommended extensions added in `.vscode/`; install extensions)
-- [ ] M0-04 Install Roblox Studio.
-- [ ] M0-05 Install Rojo and Studio plugin.
-- [ ] M0-06 Install/pin tool versions with Rokit if adopted. (`rokit.toml` created; pins added by `rokit add`)
+- [x] M0-04 Install Roblox Studio.
+- [x] M0-05 Install Rojo and Studio plugin. (Rojo 7.7.1 via Rokit; `RojoManagedPlugin.rbxm` installed)
+- [x] M0-06 Install/pin tool versions with Rokit if adopted. (Rokit 1.2.0; rojo 7.7.1, StyLua 2.6.0, selene 0.33.0)
 - [ ] M0-07 Verify Rojo sync with a test ModuleScript. (`Shared/RojoSyncCheck.lua` created; Studio verification pending)
-- [ ] M0-08 Create project mapping. (`default.project.json` created; verify with `rojo build`)
-- [ ] M0-09 Commit foundation documents.
+- [x] M0-08 Create project mapping. (`rojo build` succeeds)
+- [x] M0-09 Commit foundation documents.
 - [x] M0-10 Create Blender asset folders and naming template. (`assets/ASSET_REGISTRY.md`)
 
 Acceptance: a clean project opens in Studio, Rojo syncs a test script, Git tracks the project, and documentation is committed.
 
 ## M1 — Core Framework
-- [ ] M1-01 Server bootstrap.
-- [ ] M1-02 Client bootstrap.
-- [ ] M1-03 Shared config and types.
-- [ ] M1-04 Remote registry.
-- [ ] M1-05 Logging utility.
-- [ ] M1-06 Player lifecycle.
-- [ ] M1-07 Match state machine.
-- [ ] M1-08 Remote validation utility.
-- [ ] M1-09 Error handling.
-- [ ] M1-10 Initial tests.
+- [ ] M1-01 Server bootstrap. (implemented; Studio verification pending)
+- [ ] M1-02 Client bootstrap. (implemented; Studio verification pending)
+- [x] M1-03 Shared config and types. (`Shared/GameState`, `Shared/Attributes`, `Config/MatchConfig`; type check passes)
+- [ ] M1-04 Remote registry. (implemented; Studio verification pending)
+- [x] M1-05 Logging utility. (`Shared/Logger`)
+- [ ] M1-06 Player lifecycle. (implemented; Studio verification pending)
+- [ ] M1-07 Match state machine. (transition tables unit-tested; Studio verification pending)
+- [ ] M1-08 Remote validation utility. (validators/rate limiter unit-tested; Studio verification pending)
+- [ ] M1-09 Error handling. (implemented; Studio verification pending)
+- [x] M1-10 Initial tests. (Lune: 40 unit tests passing)
 
 Acceptance: server and client initialize predictably; match/player state transitions are validated; invalid remote requests are rejected safely.
 

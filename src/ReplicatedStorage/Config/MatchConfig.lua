@@ -1,0 +1,9 @@
+--!strict
+
+return table.freeze({
+	MIN_PLAYERS = 1,
+	PREPARING_SECONDS = 5,
+	RESULTS_SECONDS = 8,
+	LOBBY_RESPAWN_SECONDS = 3,
+	STUDIO_AUTO_READY = true,
+})

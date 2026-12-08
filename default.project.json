@@ -3,6 +3,10 @@
   "globIgnorePaths": ["**/.gitkeep"],
   "tree": {
     "$className": "DataModel",
+    "Players": {
+      "$className": "Players",
+      "$properties": { "CharacterAutoLoads": false }
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Shared": { "$path": "src/ReplicatedStorage/Shared" },
@@ -11,14 +15,16 @@
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "Services": { "$path": "src/ServerScriptService/Services" },
+      "Bootstrap": { "$path": "src/ServerScriptService/Bootstrap.server.lua" },
+      "Services":{ "$path": "src/ServerScriptService/Services" },
       "AI": { "$path": "src/ServerScriptService/AI" }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "Controllers": { "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers" },
+        "Bootstrap": { "$path": "src/StarterPlayer/StarterPlayerScripts/Bootstrap.client.lua" },
+        "Controllers":{ "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers" },
         "Components": { "$path": "src/StarterPlayer/StarterPlayerScripts/Components" }
       }
     },
