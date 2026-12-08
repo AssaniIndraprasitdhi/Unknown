@@ -29,7 +29,7 @@ Version: 1.0 | Status: Approved by developer 2026-12-08 | Milestone: L (prioriti
 - Optional attribute `Capacity` (1–4, default 4).
 - Server-written attributes (read-only for clients): `LiftState`, `LiftMembers` (comma-separated UserIds, leader first), `LiftCapacity`, `LiftLaunchAt` (server time), `LiftFriendsOnly`, `LiftLeader`.
 - Player attribute `PartyLift` = lift name while in a party.
-- `tools/studio/LobbyBlockout.lua` generates three test lifts until the base camp art exists.
+- `tools/studio/LobbyScene.lua` builds the three base camp lifts (`Lift A/B/C`) to this contract. `tools/studio/LobbyBlockout.lua` remains as a minimal test layout; running the scene script removes it.
 
 ## 5. Security
 - Membership is decided by the server from character positions (4 Hz zone scan); clients never claim to join.
@@ -39,3 +39,16 @@ Version: 1.0 | Status: Approved by developer 2026-12-08 | Milestone: L (prioriti
 
 ## 6. Scene direction (L-06)
 Night, light rain, sodium floodlights with strong shadows, fog toward the tree line. Response-team tents, a briefing table under a canopy, radio equipment with a looping distorted signal, parked utility vehicles, and three caged service lifts descending into a concrete shaft. Assets follow `docs/ASSET_GUIDELINES.md` (`ENV_CAMP_*`, `PROP_CAMP_*`).
+
+### 6.1 Pipeline (implemented)
+| Step | Tool | Output |
+|---|---|---|
+| Asset kit | `tools/blender/camp_kit.py` (headless Blender: `blender --background --factory-startup --python tools/blender/camp_kit.py -- .`) | `assets/blender/environment/camp/ENV_CAMP_KIT.blend`, `assets/exports/camp/<ASSET>.fbx`, `assets/exports/camp/_preview.png` |
+| Import (optional) | Studio 3D Importer, Scale Unit = Meter | `ServerStorage.Assets.Camp.<ASSET>` (Model named exactly as the asset) |
+| Scene | `tools/studio/LobbyScene.lua` (Command Bar, Edit mode) | `Workspace.LobbyScene`, terrain mud, Lighting/Atmosphere/Sky/Clouds/post-processing |
+| Ambience | `AmbienceController` (client) + `Config/AmbienceConfig` | Camera-following rain, optional rain/ambient loops, positional signal loop on `SignalSource`-tagged parts |
+
+- The scene script uses imported meshes when `ServerStorage.Assets.Camp.<ASSET>` exists (materials applied by the `<ASSET>_<Material>` part name suffix) and Part placeholders otherwise, so the lobby is playable before import.
+- Layout: lift pad at Z ≈ 46 with `Lift A/B/C` at X = −36 / 0 / 36; spawn at (0, 0, −26) facing the lifts; briefing canopy with the `SignalSource` radio, tents, floodlights, generator and truck around the pad; pine ring at radius 115–190.
+- Lighting: `Future` technology, ClockTime 0.5, Atmosphere density 0.42, no sun/moon/stars, Bloom and ColorCorrection. Lights are `SpotLight`/`PointLight` instances; floodlights, the canopy light and truck headlights cast shadows, while cage and tent lights do not.
+- Sound IDs in `AmbienceConfig` are empty by default; set them to audio the experience owner can use. Empty IDs create no sounds.

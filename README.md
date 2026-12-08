@@ -29,7 +29,7 @@ Also: `CLAUDE.md` (Claude session instructions), `assets/ASSET_REGISTRY.md` (imp
    rojo plugin install
    ```
 3. Install the VS Code extensions recommended in `.vscode/extensions.json`.
-4. Game place: `rojo serve`; Lobby place: `rojo serve lobby.project.json --port 34873`. Open each place file in Studio and connect the Rojo plugin to its port. In a new Lobby place, run `tools/studio/LobbyBlockout.lua` in the Command Bar once.
+4. Game place: `rojo serve`; Lobby place: `rojo serve lobby.project.json --port 34873`. Open each place file in Studio and connect the Rojo plugin to its port. In the Lobby place, run `tools/studio/LobbyScene.lua` in the Command Bar to build the base camp (see `docs/LOBBY.md` §6.1; Blender kit: `tools/blender/camp_kit.py`).
 5. Checks: see `docs/TECHNICAL_DESIGN.md` §10 "Running checks" (format, lint, unit tests, build, type check).
 
 ## Project principles

@@ -59,12 +59,14 @@ for index, name in LIFT_NAMES do
 	})
 	lift.PrimaryPart = platform
 
-	for _, wall in {
-		{ Vector3.new(14, 12, 1), Vector3.new(0, 7, 7) },
-		{ Vector3.new(1, 12, 14), Vector3.new(-7, 7, 0) },
-		{ Vector3.new(1, 12, 14), Vector3.new(7, 7, 0) },
-		{ Vector3.new(14, 1, 14), Vector3.new(0, 13.5, 0) },
-	} do
+	for _, wall in
+		{
+			{ Vector3.new(14, 12, 1), Vector3.new(0, 7, 7) },
+			{ Vector3.new(1, 12, 14), Vector3.new(-7, 7, 0) },
+			{ Vector3.new(1, 12, 14), Vector3.new(7, 7, 0) },
+			{ Vector3.new(14, 1, 14), Vector3.new(0, 13.5, 0) },
+		}
+	do
 		part({
 			Name = "Frame",
 			Size = wall[1],

@@ -1,0 +1,16 @@
+--!strict
+
+return table.freeze({
+	RAIN_ENABLED = true,
+	RAIN_RATE = 700,
+	RAIN_AREA = 110,
+	RAIN_HEIGHT = 35,
+
+	RAIN_SOUND_ID = "",
+	RAIN_VOLUME = 0.5,
+	AMBIENT_SOUND_ID = "",
+	AMBIENT_VOLUME = 0.35,
+	SIGNAL_SOUND_ID = "",
+	SIGNAL_VOLUME = 0.6,
+	SIGNAL_MAX_DISTANCE = 70,
+})

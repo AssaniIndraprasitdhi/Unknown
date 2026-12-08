@@ -38,7 +38,7 @@ Acceptance: server and client initialize predictably; match/player state transit
 - [ ] L-03 Lobby client: lift displays, party HUD, mission briefing, notices. (implemented; Studio verification pending)
 - [ ] L-04 Real launch: publish places, set `PlaceConfig`, ReserveServer + MemoryStore manifest + TeleportAsync with retries.
 - [ ] L-05 Game place admission: manifest-based admission, arrival timeout, return-to-lobby after results.
-- [ ] L-06 Base camp scene: Blender kit, lighting, rain, fog, audio; replace blockout lifts.
+- [ ] L-06 Base camp scene: Blender kit, lighting, rain, fog, audio; replace blockout lifts. (implemented: `tools/blender/camp_kit.py` kit of 10 assets, `tools/studio/LobbyScene.lua`, `AmbienceController`; sound IDs not chosen yet; Studio verification pending)
 
 Acceptance: 1–4 players can form a party in a lift, see the countdown and briefing, and arrive together in a reserved Game server that admits only them; leaving, dying, disconnecting, full lifts, friends-only lifts and teleport failures are handled without stuck lifts.
 
