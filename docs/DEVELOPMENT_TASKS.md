@@ -32,6 +32,18 @@ Acceptance: a clean project opens in Studio, Rojo syncs a test script, Git track
 
 Acceptance: server and client initialize predictably; match/player state transitions are validated; invalid remote requests are rejected safely.
 
+## L — Lobby (prioritised by developer before M2, 2026-12-08; design in `docs/LOBBY.md`)
+- [ ] L-01 Two-place project (Lobby + Game), shared bootstrap with per-place `LoadOrder`. (implemented; both places build and type-check; Studio verification pending)
+- [ ] L-02 PartyService: lift zones, join/leave, countdown, friends-only, simulated launch. (implemented; `PartyRules` unit-tested; Studio verification pending)
+- [ ] L-03 Lobby client: lift displays, party HUD, mission briefing, notices. (implemented; Studio verification pending)
+- [ ] L-04 Real launch: publish places, set `PlaceConfig`, ReserveServer + MemoryStore manifest + TeleportAsync with retries.
+- [ ] L-05 Game place admission: manifest-based admission, arrival timeout, return-to-lobby after results.
+- [ ] L-06 Base camp scene: Blender kit, lighting, rain, fog, audio; replace blockout lifts.
+
+Acceptance: 1–4 players can form a party in a lift, see the countdown and briefing, and arrive together in a reserved Game server that admits only them; leaving, dying, disconnecting, full lifts, friends-only lifts and teleport failures are handled without stuck lifts.
+
+Out of M5 scope now covered here: M5-01 Lobby flow, M5-02 Party/session management.
+
 ## M2 — Player Systems
 - [ ] M2-01 First-person controller.
 - [ ] M2-02 Camera controller.

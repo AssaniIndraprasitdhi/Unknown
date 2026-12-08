@@ -1,5 +1,6 @@
 --!strict
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -7,7 +8,7 @@ local Attributes = require(Shared:WaitForChild("Attributes"))
 local Lifecycle = require(Shared:WaitForChild("Lifecycle"))
 local Logger = require(Shared:WaitForChild("Logger"))
 
-local CONTROLLER_ORDER: { string } = {}
+local CONTROLLER_ORDER: { string } = require(script.Parent:WaitForChild("LoadOrder"))
 local SERVER_WAIT_WARNING_SECONDS = 10
 local SERVER_POLL_INTERVAL_SECONDS = 0.25
 
@@ -31,6 +32,8 @@ local function waitForServer(): Lifecycle.BootstrapState
 end
 
 if waitForServer() == "Ready" then
+	Players.LocalPlayer:WaitForChild("PlayerGui")
+	ReplicatedStorage:WaitForChild("Remotes")
 	Lifecycle.run("Client", script.Parent:WaitForChild("Controllers"), CONTROLLER_ORDER)
 else
 	log:error("Server bootstrap failed; controllers not started")

@@ -7,6 +7,7 @@ local SUITES: { [string]: { [string]: () -> () } } = {
 	Validate = require("./unit/Validate.spec"),
 	Signal = require("./unit/Signal.spec"),
 	MatchRules = require("./unit/MatchRules.spec"),
+	PartyRules = require("./unit/PartyRules.spec"),
 }
 
 local passed, failed = 0, 0

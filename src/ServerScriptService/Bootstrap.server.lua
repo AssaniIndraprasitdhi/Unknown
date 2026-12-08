@@ -8,11 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Lifecycle = require(ReplicatedStorage.Shared.Lifecycle)
 
-local SERVICE_ORDER: { string } = {
-	"NetworkService",
-	"PlayerService",
-	"MatchService",
-}
+local SERVICE_ORDER: { string } = require(script.Parent.LoadOrder)
 
 local FAILURE_KICK_MESSAGE = "This server failed to start. Please rejoin."
 

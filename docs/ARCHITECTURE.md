@@ -141,12 +141,27 @@ Remote names: verb + noun, e.g. `RequestItemPickup`.
 - Module contract: a ModuleScript returns a table with optional `init()` and `start()`.
   - `init` runs for every module in order before any `start`. Set up own state; do not use other modules' runtime state.
   - `start` runs for every module in order after all `init`. Connect events and spawn loops here.
-  - Neither may yield. Long-running work goes in `task.spawn`/`task.delay` inside `start`.
+  - Neither may yield. Long-running work goes in `task.spawn`/`task.delay` inside `start`. Exception: client controllers may `WaitForChild` remotes the server created before `Ready` (the client bootstrap already waits for `PlayerGui` and `Remotes`).
   - Modules may `require` siblings directly; avoid circular requires.
   - Private helpers of a service live as children of it (`Services/MatchService/init.lua` + `MatchRules.lua`), not as siblings, so the loader does not treat them as services.
-- Current server order: `NetworkService` → `PlayerService` → `MatchService`.
+- Order lists live in `LoadOrder` ModuleScripts beside each bootstrap (one per place, see §10).
+- Game server: `NetworkService` → `PlayerService` → `MatchService`. Lobby server: `NetworkService` → `PartyService`. Lobby client: `LiftDisplayController` → `PartyController` → `BriefingController`.
 
-## 10. Shared modules (M1)
+## 10. Places (L-01)
+The experience has two places, each with its own Rojo project:
+
+| Project | Place | Serve |
+|---|---|---|
+| `default.project.json` | Game (facility) | `rojo serve` (port 34872) |
+| `lobby.project.json` | Lobby (start place) | `rojo serve lobby.project.json --port 34873` |
+
+- Shared by both: `src/ReplicatedStorage/Shared`, `src/ReplicatedStorage/Config`, `Bootstrap.server.lua`, `Bootstrap.client.lua`, `NetworkService`, `StarterPlayerScripts/Components`.
+- Per place: `Remotes/RemoteDefinitions`, `ServerScriptService/LoadOrder`, `StarterPlayerScripts/LoadOrder`, Services, Controllers.
+- Lobby-only code lives under `src/Lobby/` mirroring Roblox services. `NetworkService` is mapped into the lobby's `Services` folder as an explicit child.
+- Each place is its own Studio file; open both and connect each to its Rojo port.
+- VS Code's Luau LSP uses the Game sourcemap; lobby code is type-checked with a separate sourcemap (see TECHNICAL_DESIGN §10).
+
+## 11. Shared modules (M1)
 | Module | Purpose |
 |---|---|
 | `Shared/Attributes` | Attribute name constants (`BootstrapState`, `MatchState`, `MatchPhaseEndsAt`, `PlayerState`, `IsReady`) |

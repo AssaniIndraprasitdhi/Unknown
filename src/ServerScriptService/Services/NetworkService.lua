@@ -19,6 +19,7 @@ local REJECTION_LOG_INTERVAL_SECONDS = 5
 
 local log = Logger.new("NetworkService")
 local endpoints: { [string]: Endpoint } = {}
+local events: { [string]: RemoteEvent } = {}
 local rejectionLogLimiter = RateLimiter.new(1, 1 / REJECTION_LOG_INTERVAL_SECONDS)
 
 local NetworkService = {}
@@ -80,6 +81,14 @@ function NetworkService.init()
 		end)
 		remote.Parent = folder
 	end
+
+	for name in RemoteDefinitions.Events do
+		assert(endpoints[name] == nil, `'{name}' is defined as both a request and an event`)
+		local remote = Instance.new("RemoteEvent")
+		remote.Name = name
+		remote.Parent = folder
+		events[name] = remote
+	end
 end
 
 function NetworkService.start()
@@ -96,6 +105,14 @@ function NetworkService.onRequest(name: string, handler: Handler)
 	assert(endpoint, `Unknown request '{name}'`)
 	assert(endpoint.handler == nil, `Request '{name}' already has a handler`)
 	endpoint.handler = handler
+end
+
+function NetworkService.fireClient(name: string, player: Player, ...: any)
+	local remote = events[name]
+	assert(remote, `Unknown event '{name}'`)
+	if player.Parent == Players then
+		remote:FireClient(player, ...)
+	end
 end
 
 return NetworkService

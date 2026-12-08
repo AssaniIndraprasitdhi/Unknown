@@ -1,0 +1,32 @@
+{
+  "name": "UNKNOWN-Lobby",
+  "globIgnorePaths": ["**/.gitkeep"],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": { "$path": "src/ReplicatedStorage/Shared" },
+      "Config": { "$path": "src/ReplicatedStorage/Config" },
+      "Remotes": { "$path": "src/Lobby/ReplicatedStorage/Remotes" }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Bootstrap": { "$path": "src/ServerScriptService/Bootstrap.server.lua" },
+      "LoadOrder": { "$path": "src/Lobby/ServerScriptService/LoadOrder.lua" },
+      "Services": {
+        "$path": "src/Lobby/ServerScriptService/Services",
+        "NetworkService": { "$path": "src/ServerScriptService/Services/NetworkService.lua" }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Bootstrap": { "$path": "src/StarterPlayer/StarterPlayerScripts/Bootstrap.client.lua" },
+        "LoadOrder": { "$path": "src/Lobby/StarterPlayer/StarterPlayerScripts/LoadOrder.lua" },
+        "Controllers": { "$path": "src/Lobby/StarterPlayer/StarterPlayerScripts/Controllers" },
+        "Components": { "$path": "src/StarterPlayer/StarterPlayerScripts/Components" }
+      }
+    }
+  }
+}

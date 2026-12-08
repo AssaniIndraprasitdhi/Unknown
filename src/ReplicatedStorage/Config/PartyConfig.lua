@@ -1,0 +1,9 @@
+--!strict
+
+return table.freeze({
+	MAX_PARTY_SIZE = 4,
+	FILL_SECONDS = 20,
+	FULL_SECONDS = 5,
+	ZONE_POLL_SECONDS = 0.25,
+	SIMULATED_LAUNCH_SECONDS = 2,
+})

@@ -72,6 +72,14 @@ Defined in `Remotes/RemoteDefinitions`; RemoteEvents are created by `NetworkServ
 |---|---|---|---|---|
 | `RequestSetReady` | Client → Server | `isReady: boolean` | burst 3, 1/s | player in game, match in `Waiting`/`Preparing` |
 
+Lobby place (`src/Lobby/ReplicatedStorage/Remotes/RemoteDefinitions`):
+
+| Name | Direction | Payload | Rate limit | Server checks |
+|---|---|---|---|---|
+| `RequestLeaveParty` | Client → Server | none | burst 3, 1/s | in a party, lift `Filling` |
+| `RequestSetFriendsOnly` | Client → Server | `enabled: boolean` | burst 3, 1/s | party leader, lift `Filling` |
+| `PartyNotice` | Server → Client | `code: string` (`Full`, `Launching`, `FriendsOnly`, `Teleporting`, `Simulated`, `Failed`) | — | — |
+
 `NetworkService` pipeline for every request: player still in game → per-player rate limit → exact argument count → per-argument validator → handler bound → handler runs inside `xpcall`. Rejections are dropped silently for the client and logged at most once per 5 s per player.
 
 ### State replication (M1)
@@ -171,9 +179,12 @@ Tools are pinned in `rokit.toml`. From the repo root:
 stylua --check src tests
 selene src
 lune run tests/run
-rojo build -o build/test.rbxlx
+rojo build default.project.json -o build/game.rbxlx
+rojo build lobby.project.json -o build/lobby.rbxlx
 rojo sourcemap default.project.json -o sourcemap.json
-luau-lsp analyze --platform roblox --sourcemap sourcemap.json --definitions @roblox=build/globalTypes.d.luau src
+rojo sourcemap lobby.project.json -o build/sourcemap-lobby.json
+luau-lsp analyze --platform roblox --sourcemap sourcemap.json --definitions @roblox=build/globalTypes.d.luau src/ReplicatedStorage src/ServerScriptService src/StarterPlayer
+luau-lsp analyze --platform roblox --sourcemap build/sourcemap-lobby.json --definitions @roblox=build/globalTypes.d.luau src/Lobby src/StarterPlayer/StarterPlayerScripts/Components
 ```
 `build/globalTypes.d.luau` is downloaded from `https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau` (not committed).
 

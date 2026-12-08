@@ -12,6 +12,10 @@ export type RequestDefinition = {
 	rateLimit: RateLimit,
 }
 
+export type EventDefinition = {
+	payload: string,
+}
+
 local Requests: { [string]: RequestDefinition } = {
 	RequestSetReady = {
 		args = { Validate.boolean },
@@ -19,6 +23,9 @@ local Requests: { [string]: RequestDefinition } = {
 	},
 }
 
+local Events: { [string]: EventDefinition } = {}
+
 return table.freeze({
 	Requests = table.freeze(Requests),
+	Events = table.freeze(Events),
 })

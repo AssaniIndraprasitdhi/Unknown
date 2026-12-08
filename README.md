@@ -25,14 +25,11 @@ Also: `CLAUDE.md` (Claude session instructions), `assets/ASSET_REGISTRY.md` (imp
 1. Install Rokit (https://github.com/rojo-rbx/rokit — follow its current Windows instructions).
 2. In the repo root:
    ```
-   rokit add rojo-rbx/rojo
-   rokit add JohnnyMorganz/StyLua
-   rokit add Kampfkarren/selene
    rokit install
    rojo plugin install
    ```
 3. Install the VS Code extensions recommended in `.vscode/extensions.json`.
-4. `rojo serve`, open the place in Studio, connect via the Rojo plugin.
+4. Game place: `rojo serve`; Lobby place: `rojo serve lobby.project.json --port 34873`. Open each place file in Studio and connect the Rojo plugin to its port. In a new Lobby place, run `tools/studio/LobbyBlockout.lua` in the Command Bar once.
 5. Checks: see `docs/TECHNICAL_DESIGN.md` §10 "Running checks" (format, lint, unit tests, build, type check).
 
 ## Project principles
