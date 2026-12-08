@@ -1,0 +1,18 @@
+* text=auto
+*.lua text eol=lf
+*.luau text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+
+*.rbxl binary
+*.rbxm binary
+*.blend binary
+*.fbx binary
+*.glb binary
+*.png binary
+*.jpg binary
+*.tga binary
+*.ogg binary
+*.mp3 binary
+*.wav binary

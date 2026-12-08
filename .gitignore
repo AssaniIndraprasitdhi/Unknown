@@ -1,0 +1,21 @@
+# Roblox Studio lock and backup files
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxl.bak
+*.rbxlx.bak
+
+# Rojo / tooling output
+/build/
+sourcemap.json
+roblox.yml
+roblox.d.luau
+
+# Blender backups
+*.blend1
+*.blend2
+*.blend@
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,159 @@
+# UNKNOWN — Development Tasks and Milestones
+Version: 1.0 | Status: Foundation baseline
+
+## Schedule assumption
+A 24–32 week initial planning window for a solo developer. This is a planning estimate, not a guarantee. Re-estimate after the first vertical slice.
+
+## M0 — Project Foundation
+- [x] M0-01 Create Git repository.
+- [x] M0-02 Create repository folder structure.
+- [ ] M0-03 Install/configure VS Code. (workspace settings and recommended extensions added in `.vscode/`; install extensions)
+- [ ] M0-04 Install Roblox Studio.
+- [ ] M0-05 Install Rojo and Studio plugin.
+- [ ] M0-06 Install/pin tool versions with Rokit if adopted. (`rokit.toml` created; pins added by `rokit add`)
+- [ ] M0-07 Verify Rojo sync with a test ModuleScript. (`Shared/RojoSyncCheck.lua` created; Studio verification pending)
+- [ ] M0-08 Create project mapping. (`default.project.json` created; verify with `rojo build`)
+- [ ] M0-09 Commit foundation documents.
+- [x] M0-10 Create Blender asset folders and naming template. (`assets/ASSET_REGISTRY.md`)
+
+Acceptance: a clean project opens in Studio, Rojo syncs a test script, Git tracks the project, and documentation is committed.
+
+## M1 — Core Framework
+- [ ] M1-01 Server bootstrap.
+- [ ] M1-02 Client bootstrap.
+- [ ] M1-03 Shared config and types.
+- [ ] M1-04 Remote registry.
+- [ ] M1-05 Logging utility.
+- [ ] M1-06 Player lifecycle.
+- [ ] M1-07 Match state machine.
+- [ ] M1-08 Remote validation utility.
+- [ ] M1-09 Error handling.
+- [ ] M1-10 Initial tests.
+
+Acceptance: server and client initialize predictably; match/player state transitions are validated; invalid remote requests are rejected safely.
+
+## M2 — Player Systems
+- [ ] M2-01 First-person controller.
+- [ ] M2-02 Camera controller.
+- [ ] M2-03 Sprint.
+- [ ] M2-04 Crouch.
+- [ ] M2-05 Stamina.
+- [ ] M2-06 Interaction targeting.
+- [ ] M2-07 Server-validated interaction.
+- [ ] M2-08 Inventory.
+- [ ] M2-09 Item pickup.
+- [ ] M2-10 Flashlight and battery.
+- [ ] M2-11 Health and damage.
+- [ ] M2-12 Basic HUD.
+
+Acceptance: movement and interactions work in Studio; item grants and consequential states are server-owned.
+
+## M3 — Gameplay Systems
+- [ ] M3-01 Objective framework.
+- [ ] M3-02 Objective dependency/sequence rules.
+- [ ] M3-03 Door and keycard system.
+- [ ] M3-04 Fuse puzzle.
+- [ ] M3-05 Terminal puzzle.
+- [ ] M3-06 Evidence/document collection.
+- [ ] M3-07 Extraction trigger.
+- [ ] M3-08 Mission result flow.
+
+Acceptance: a test mission can be completed from entry to extraction without a manual Studio intervention.
+
+## M4 — Monster AI
+- [ ] M4-01 Monster blockout rig.
+- [ ] M4-02 Animation state setup.
+- [ ] M4-03 Finite state machine.
+- [ ] M4-04 Patrol.
+- [ ] M4-05 Noise stimulus.
+- [ ] M4-06 Field-of-view detection.
+- [ ] M4-07 Line-of-sight checks.
+- [ ] M4-08 Investigate.
+- [ ] M4-09 Chase and path recovery.
+- [ ] M4-10 Attack and cooldown.
+- [ ] M4-11 Search last known location.
+- [ ] M4-12 Return to patrol.
+- [ ] M4-13 AI debug and performance tests.
+
+Acceptance: the monster transitions correctly, recovers from blocked paths, handles target disconnect/death, and does not run expensive unbounded loops.
+
+## M5 — Multiplayer
+- [ ] M5-01 Lobby flow.
+- [ ] M5-02 Party/session management.
+- [ ] M5-03 Match start and end.
+- [ ] M5-04 Shared objective state.
+- [ ] M5-05 Simultaneous item pickup protection.
+- [ ] M5-06 Player downed state.
+- [ ] M5-07 Revive.
+- [ ] M5-08 Spectator.
+- [ ] M5-09 Disconnect handling.
+- [ ] M5-10 1/2/4-player playtests.
+
+Acceptance: no duplicate grants, impossible objective states, or unrecoverable match state during test scenarios.
+
+## M6 — Art Production
+- [ ] M6-01 Modular environment kit.
+- [ ] M6-02 Research furniture.
+- [ ] M6-03 Interactive prop set.
+- [ ] M6-04 Player first-person hands/arms if required.
+- [ ] M6-05 Entity 01 final model.
+- [ ] M6-06 Monster rig and animations.
+- [ ] M6-07 Materials and texture atlas/reuse plan.
+- [ ] M6-08 Import and performance validation.
+
+Acceptance: asset library follows naming, scale, collision, material, and performance standards.
+
+## M7 — Level and Narrative
+- [ ] M7-01 Graybox all five zones.
+- [ ] M7-02 Validate navigation and sightlines.
+- [ ] M7-03 Add gated progression.
+- [ ] M7-04 Add environmental storytelling.
+- [ ] M7-05 Add documents and recordings.
+- [ ] M7-06 Add lighting and atmosphere.
+- [ ] M7-07 Add mission pacing and encounter tuning.
+
+Acceptance: players can navigate the map, understand objectives, and complete the mission with readable progression.
+
+## M8 — Polish and QA
+- [ ] M8-01 Audio mix and spatial sound.
+- [ ] M8-02 UI/UX polish.
+- [ ] M8-03 Accessibility/readability review.
+- [ ] M8-04 Server/client profiling.
+- [ ] M8-05 Memory and asset profiling.
+- [ ] M8-06 Exploit/security testing.
+- [ ] M8-07 Mobile compatibility review.
+- [ ] M8-08 Regression testing.
+
+Acceptance: no known release-blocking defects; performance is measured on representative devices.
+
+## M9 — Release
+- [ ] M9-01 Game icon and thumbnails.
+- [ ] M9-02 Store description and onboarding.
+- [ ] M9-03 Privacy and platform settings.
+- [ ] M9-04 Asset/audio rights review.
+- [ ] M9-05 Closed playtest.
+- [ ] M9-06 Release candidate.
+- [ ] M9-07 Public release.
+- [ ] M9-08 Feedback and hotfix plan.
+
+Acceptance: release checklist is complete, session flow is stable, and a rollback/hotfix plan exists.
+
+## Cross-cutting test matrix
+Test at 1, 2, and 4 players:
+- Movement and camera.
+- Interaction and pickup.
+- Simultaneous pickup race.
+- Inventory ownership.
+- Objective synchronization.
+- Puzzle synchronization.
+- Monster target selection.
+- Death/downed/revive.
+- Disconnect during an objective.
+- Extraction and results.
+- Invalid/spammed remote requests.
+
+## Priority rules
+P0: blockers, exploits, data loss, softlocks, broken session flow.
+P1: core gameplay defects and multiplayer desync.
+P2: visual/audio polish and secondary features.
+P3: optional content and post-launch ideas.
