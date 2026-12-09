@@ -359,7 +359,7 @@ function PartyService.start()
 		registerLift(instance)
 	end
 	if next(lifts) == nil then
-		log:warn(`No valid {Tags.PARTY_LIFT} models found; see tools/studio/LobbyBlockout.lua`)
+		log:warn(`No valid {Tags.PARTY_LIFT} models found; run tools/scene/build and sync lobby.project.json`)
 	end
 
 	Players.PlayerRemoving:Connect(onPlayerRemoving)

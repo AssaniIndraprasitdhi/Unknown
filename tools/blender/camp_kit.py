@@ -409,4 +409,5 @@ def main():
     print(f"CAMP KIT OK: {len(BUILDERS)} assets -> {export_dir}")
 
 
-main()
+if __name__ == "__main__":
+    main()

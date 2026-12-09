@@ -38,9 +38,14 @@ Acceptance: server and client initialize predictably; match/player state transit
 - [ ] L-03 Lobby client: lift displays, party HUD, mission briefing, notices. (implemented; Studio verification pending)
 - [ ] L-04 Real launch: publish places, set `PlaceConfig`, ReserveServer + MemoryStore manifest + TeleportAsync with retries.
 - [ ] L-05 Game place admission: manifest-based admission, arrival timeout, return-to-lobby after results.
-- [ ] L-06 Base camp scene: Blender kit, lighting, rain, fog, audio; replace blockout lifts. (implemented: `tools/blender/camp_kit.py` kit of 10 assets, `tools/studio/LobbyScene.lua`, `AmbienceController`; sound IDs not chosen yet; Studio verification pending)
+- [ ] L-06 Lobby scene: indoor facility intake hall with five lifts, lighting, ambience; stations for the meta systems. (Revised 2026-12-08 from a surface base camp. Implemented: generator `tools/scene/LobbyHall.luau` synced to `Workspace.LobbyHall`, Lighting in `lobby.project.json`, `AmbienceController`, Blender preview; hall unit-tested; sound IDs not chosen yet; Studio verification pending)
+- [ ] L-07 Player data: DataStore profile per player with schema version, session lock, retries, autosave, save on leave and shutdown.
+- [ ] L-08 Leaderboard: per-player stats and top list on `Leaderboard.Screen`.
+- [ ] L-09 Evidence Archive: server-recorded recovered evidence shown at `EvidenceArchive.Screen`.
+- [ ] L-10 Coins + upgrade shop at `Requisitions`. Needs an approved economy design first (`docs/LOBBY.md` §7).
+- [ ] L-11 Starter pack (Robux Developer Product, idempotent `ProcessReceipt`). Needs a published experience and an approved pack.
 
-Acceptance: 1–4 players can form a party in a lift, see the countdown and briefing, and arrive together in a reserved Game server that admits only them; leaving, dying, disconnecting, full lifts, friends-only lifts and teleport failures are handled without stuck lifts.
+Acceptance: 1–4 players can form a party in a lift, see the countdown and briefing, and arrive together in a reserved Game server that admits only them; leaving, dying, disconnecting, full lifts, friends-only lifts and teleport failures are handled without stuck lifts. Meta (L-07–L-11): player data survives rejoin and server shutdown without loss or duplication; rewards and purchases are granted only by the server, once.
 
 Out of M5 scope now covered here: M5-01 Lobby flow, M5-02 Party/session management.
 

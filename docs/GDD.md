@@ -100,7 +100,7 @@ Exact rules must be server-owned and documented per mission.
 - Multiple large maps.
 - Multiple complex monsters.
 - PvP.
-- Trading/economy.
+- Trading/economy. Exception (developer decision 2026-12-08): lobby coins with an upgrade shop and a Robux starter pack are in scope (`docs/LOBBY.md` §7). Player-to-player trading stays out of scope.
 - Procedural map generation.
 - LLM-controlled AI.
 - Large progression tree.

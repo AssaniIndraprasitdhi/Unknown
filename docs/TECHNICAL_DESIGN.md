@@ -176,17 +176,18 @@ Security tests: spoofed target, invalid item ID, out-of-range request, request s
 ### Running checks (M1)
 Tools are pinned in `rokit.toml`. From the repo root:
 ```
-stylua --check src tests tools/studio
-selene src tools/studio
+stylua --check src tests tools/scene
+selene src tools/scene
 lune run tests/run
+lune run tools/scene/build
 rojo build default.project.json -o build/game.rbxlx
 rojo build lobby.project.json -o build/lobby.rbxlx
 rojo sourcemap default.project.json -o sourcemap.json
 rojo sourcemap lobby.project.json -o build/sourcemap-lobby.json
 luau-lsp analyze --platform roblox --sourcemap sourcemap.json --definitions @roblox=build/globalTypes.d.luau src/ReplicatedStorage src/ServerScriptService src/StarterPlayer
 luau-lsp analyze --platform roblox --sourcemap build/sourcemap-lobby.json --definitions @roblox=build/globalTypes.d.luau src/Lobby src/StarterPlayer/StarterPlayerScripts/Components
-luau-lsp analyze --platform roblox --definitions @roblox=build/globalTypes.d.luau tools/studio
 ```
+`lune run tools/scene/build` writes `build/LobbyHall.rbxm`, which `lobby.project.json` needs, so it runs before the Lobby `rojo` commands. `tools/scene` is Lune code (like `tests`) and is not analyzed with the Roblox definitions.
 `build/globalTypes.d.luau` is downloaded from `https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau` (not committed).
 
 Unit tests (`tests/unit/*.spec.luau`) cover pure modules only and run in Lune. Each spec returns a table of named test functions; register new specs in `tests/run.luau`. Roblox-dependent behavior is verified with Studio test plans.

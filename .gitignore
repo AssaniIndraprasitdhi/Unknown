@@ -19,3 +19,6 @@ roblox.d.luau
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Python bytecode (tools/blender imports)
+__pycache__/
