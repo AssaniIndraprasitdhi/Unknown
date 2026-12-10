@@ -165,7 +165,7 @@ The experience has two places, each with its own Rojo project:
 
 - Shared by both: `src/ReplicatedStorage/Shared`, `src/ReplicatedStorage/Config`, `Bootstrap.server.lua`, `Bootstrap.client.lua`, `NetworkService`, `StarterPlayerScripts/Components`.
 - Per place: `Remotes/RemoteDefinitions`, `ServerScriptService/LoadOrder`, `StarterPlayerScripts/LoadOrder`, Services, Controllers.
-- Lobby-only code lives under `src/Lobby/` mirroring Roblox services. `NetworkService` is mapped into the lobby's `Services` folder as an explicit child.
+- Lobby-only code lives under `src/Lobby/` mirroring Roblox services. `NetworkService` is mapped into the lobby's `Services` folder as an explicit child. Lobby-only client components (`src/Lobby/StarterPlayer/StarterPlayerScripts/Components`: `LobbyTheme`, `RoomPanel`) map to `StarterPlayerScripts.LobbyComponents`, beside the shared `Components`.
 - Each place is its own Studio file; open both and connect each to its Rojo port.
 - Exception to the unmapped Workspace (§5): `lobby.project.json` maps one child, `Workspace.LobbyHall` ← `build/LobbyHall.rbxm`, with `$ignoreUnknownInstances: true` on Workspace. Rojo owns `LobbyHall` only. The project also sets the Lobby's `Lighting` properties and effects.
 - Both projects set `Players.CharacterAutoLoads` explicitly (Game `false`: `PlayerService` spawns; Lobby `true`), because Studio keeps the value after a place is synced with the other project.

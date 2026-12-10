@@ -1,11 +1,13 @@
 --!strict
 
-export type JoinRejection = "Launching" | "Full"
+export type JoinRejection = "Launching" | "Creating" | "Full"
 
 local PartyRules = {}
 
+-- Creating: the first player in an empty lift is setting up the room; nobody else can join yet.
 PartyRules.LIFT_TRANSITIONS = table.freeze({
-	Idle = { "Filling" },
+	Idle = { "Creating" },
+	Creating = { "Idle", "Filling" },
 	Filling = { "Idle", "Launching" },
 	Launching = { "Idle" },
 })
@@ -13,6 +15,9 @@ PartyRules.LIFT_TRANSITIONS = table.freeze({
 function PartyRules.canJoin(state: string, memberCount: number, capacity: number): (boolean, JoinRejection?)
 	if state == "Launching" then
 		return false, "Launching"
+	end
+	if state == "Creating" then
+		return false, "Creating"
 	end
 	if memberCount >= capacity then
 		return false, "Full"

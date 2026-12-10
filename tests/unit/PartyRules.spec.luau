@@ -7,9 +7,17 @@ local FILL, FULL = 20, 5
 return {
 	["lift transition table is valid"] = function()
 		local machine = StateMachine.new("Idle", PartyRules.LIFT_TRANSITIONS)
-		Assert.isTrue((machine:transition("Filling")), "Idle -> Filling")
+		Assert.isTrue((machine:transition("Creating")), "Idle -> Creating")
+		Assert.isTrue((machine:transition("Filling")), "Creating -> Filling")
 		Assert.isTrue((machine:transition("Launching")), "Filling -> Launching")
 		Assert.isTrue((machine:transition("Idle")), "Launching -> Idle")
+	end,
+
+	["a room being created can be abandoned but not launched"] = function()
+		local machine = StateMachine.new("Creating", PartyRules.LIFT_TRANSITIONS)
+		Assert.isFalse(machine:canTransition("Launching"), "Creating -> Launching")
+		Assert.isTrue((machine:transition("Idle")), "Creating -> Idle")
+		Assert.isFalse(machine:canTransition("Filling"), "Idle -> Filling skips room creation")
 	end,
 
 	["lift cannot launch from idle or refill while launching"] = function()
@@ -17,7 +25,7 @@ return {
 		Assert.isFalse(StateMachine.new("Launching", PartyRules.LIFT_TRANSITIONS):canTransition("Filling"), "Launching")
 	end,
 
-	["canJoin rejects launching and full lifts"] = function()
+	["canJoin rejects launching, creating and full lifts"] = function()
 		Assert.isTrue((PartyRules.canJoin("Idle", 0, 4)), "idle")
 		Assert.isTrue((PartyRules.canJoin("Filling", 3, 4)), "one slot left")
 		local ok, reason = PartyRules.canJoin("Filling", 4, 4)
@@ -26,6 +34,9 @@ return {
 		ok, reason = PartyRules.canJoin("Launching", 1, 4)
 		Assert.isFalse(ok, "launching")
 		Assert.equal(reason, "Launching", "launching reason")
+		ok, reason = PartyRules.canJoin("Creating", 1, 4)
+		Assert.isFalse(ok, "creating")
+		Assert.equal(reason, "Creating", "creating reason")
 	end,
 
 	["first member starts the fill countdown"] = function()

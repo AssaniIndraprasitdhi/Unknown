@@ -6,13 +6,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
+local PartyConfig = require(ReplicatedStorage.Config.PartyConfig)
 local Tags = require(ReplicatedStorage.Shared.Tags)
+local LobbyTheme = require(script.Parent.Parent.LobbyComponents.LobbyTheme)
+local RoomPanel = require(script.Parent.Parent.LobbyComponents.RoomPanel)
 local UI = require(script.Parent.Parent.Components.UI)
 
 local NOTICE_TEXT: { [string]: string } = {
 	Full = "That lift is full.",
 	Launching = "That lift is already descending.",
-	FriendsOnly = "That party is friends only.",
+	Creating = "Someone is setting up that lift.",
+	FriendsOnly = "That room is friends only.",
+	SetupTimeout = "Room setup timed out.",
 	Teleporting = "Descending into the facility...",
 	Simulated = "Descent simulated: teleport is disabled in Studio or until place IDs are set.",
 	Failed = "Descent failed. Step back in to try again.",
@@ -24,15 +29,10 @@ local REFRESH_SECONDS = 0.2
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
-local panel: Frame
-local titleLabel: TextLabel
-local membersLabel: TextLabel
-local countdownLabel: TextLabel
-local leaveButton: TextButton
-local friendsButton: TextButton
-local noticeLabel: TextLabel
-
+local toast: Frame
+local toastLabel: TextLabel
 local currentLift: Model? = nil
+local liftConnection: RBXScriptConnection? = nil
 local noticeToken = 0
 
 local PartyController = {}
@@ -49,50 +49,67 @@ local function findLift(name: unknown): Model?
 	return nil
 end
 
-local function memberIds(lift: Model): { string }
-	local members = lift:GetAttribute(Attributes.LIFT_MEMBERS)
-	if type(members) ~= "string" or members == "" then
-		return {}
+local function members(lift: Model): { RoomPanel.Member }
+	local ids = lift:GetAttribute(Attributes.LIFT_MEMBERS)
+	local result: { RoomPanel.Member } = {}
+	if type(ids) ~= "string" or ids == "" then
+		return result
 	end
-	return string.split(members, ",")
+	for index, id in string.split(ids, ",") do
+		local member = Players:GetPlayerByUserId(tonumber(id) or 0)
+		table.insert(result, { name = if member then member.DisplayName else "...", leader = index == 1 })
+	end
+	return result
+end
+
+local function number(lift: Model, attribute: string): number?
+	local value = lift:GetAttribute(attribute)
+	return if type(value) == "number" then value else nil
 end
 
 local function refresh()
 	local lift = currentLift
-	panel.Visible = lift ~= nil
 	if not lift then
+		RoomPanel.hide()
 		return
 	end
-
-	local ids = memberIds(lift)
-	local names = {}
-	for _, id in ids do
-		local member = Players:GetPlayerByUserId(tonumber(id) or 0)
-		table.insert(names, if member then member.DisplayName else "...")
-	end
-
 	local state = lift:GetAttribute(Attributes.LIFT_STATE)
-	local launchAt = lift:GetAttribute(Attributes.LIFT_LAUNCH_AT)
-	local capacity = lift:GetAttribute(Attributes.LIFT_CAPACITY) or 4
 	local isLeader = lift:GetAttribute(Attributes.LIFT_LEADER) == player.UserId
-	local friendsOnly = lift:GetAttribute(Attributes.LIFT_FRIENDS_ONLY) == true
+	local capacity = number(lift, Attributes.LIFT_CAPACITY) or PartyConfig.MAX_PARTY_SIZE
+	local now = Workspace:GetServerTimeNow()
 
-	titleLabel.Text = `{string.upper(lift.Name)}  ·  {#ids}/{capacity}`
-	membersLabel.Text = table.concat(names, "   ")
-	if state == "Launching" then
-		countdownLabel.Text = "DOORS SEALED  ·  DESCENDING"
-		countdownLabel.TextColor3 = UI.Theme.Danger
-	elseif type(launchAt) == "number" then
-		local seconds = math.max(0, math.ceil(launchAt - Workspace:GetServerTimeNow()))
-		countdownLabel.Text = `DESCENT IN {seconds}s`
-		countdownLabel.TextColor3 = UI.Theme.Accent
+	if state == "Creating" and isLeader then
+		RoomPanel.showCreate({
+			lift = lift.Name,
+			maxCapacity = capacity,
+			setupEndsAt = number(lift, Attributes.LIFT_SETUP_ENDS_AT),
+		}, now)
+	elseif state == "Filling" or state == "Launching" then
+		RoomPanel.showRoom({
+			lift = lift.Name,
+			launching = state == "Launching",
+			members = members(lift),
+			capacity = capacity,
+			friendsOnly = lift:GetAttribute(Attributes.LIFT_FRIENDS_ONLY) == true,
+			launchAt = number(lift, Attributes.LIFT_LAUNCH_AT),
+			fillSeconds = PartyConfig.FILL_SECONDS,
+			isLeader = isLeader,
+		}, now)
 	else
-		countdownLabel.Text = ""
+		RoomPanel.hide()
 	end
+end
 
-	leaveButton.Visible = state == "Filling"
-	friendsButton.Visible = state == "Filling" and isLeader
-	friendsButton.Text = if friendsOnly then "FRIENDS ONLY: ON" else "FRIENDS ONLY: OFF"
+local function setLift(lift: Model?)
+	if liftConnection then
+		liftConnection:Disconnect()
+		liftConnection = nil
+	end
+	currentLift = lift
+	if lift then
+		liftConnection = lift.AttributeChanged:Connect(refresh)
+	end
+	refresh()
 end
 
 local function showNotice(code: unknown)
@@ -101,95 +118,81 @@ local function showNotice(code: unknown)
 	end
 	noticeToken += 1
 	local token = noticeToken
-	noticeLabel.Text = NOTICE_TEXT[code]
-	noticeLabel.Visible = true
+	toastLabel.Text = NOTICE_TEXT[code]
+	toast.Visible = true
 	task.delay(NOTICE_SECONDS, function()
 		if token == noticeToken then
-			noticeLabel.Visible = false
+			toast.Visible = false
 		end
 	end)
+end
+
+local function buildToast(): Frame
+	toastLabel = LobbyTheme.text({
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 18),
+		TextTruncate = Enum.TextTruncate.None,
+	})
+	local frame = LobbyTheme.card({
+		Name = "Notice",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 24),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 42),
+		Visible = false,
+	}, {
+		UI.create("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) }),
+		UI.create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 10),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		LobbyTheme.accentBar({ LayoutOrder = 1, Size = UDim2.fromOffset(3, 16) }),
+		toastLabel,
+	})
+	toastLabel.LayoutOrder = 2
+	LobbyTheme.autoScale(frame)
+	return frame
 end
 
 function PartyController.init()
-	titleLabel = UI.label({
-		Position = UDim2.fromOffset(16, 12),
-		Size = UDim2.new(1, -32, 0, 22),
-		FontFace = UI.Theme.FontBold,
-		TextSize = 18,
-	})
-	membersLabel = UI.label({
-		Position = UDim2.fromOffset(16, 38),
-		Size = UDim2.new(1, -32, 0, 20),
-		TextColor3 = UI.Theme.Muted,
-		TextSize = 14,
-	})
-	countdownLabel = UI.label({
-		Position = UDim2.fromOffset(16, 62),
-		Size = UDim2.new(1, -32, 0, 24),
-		FontFace = UI.Theme.FontBold,
-		TextSize = 20,
-	})
-	leaveButton = UI.button({
-		Position = UDim2.new(1, -16, 1, -12),
-		AnchorPoint = Vector2.new(1, 1),
-		Size = UDim2.fromOffset(110, 30),
-		Text = "LEAVE",
-	})
-	friendsButton = UI.button({
-		Position = UDim2.new(0, 16, 1, -12),
-		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromOffset(190, 30),
-		Text = "FRIENDS ONLY: OFF",
-	})
-	local panelChildren: { Instance } = { titleLabel, membersLabel, countdownLabel, leaveButton, friendsButton }
-	panel = UI.panel({
-		Name = "PartyPanel",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(440, 140),
-		Visible = false,
-	}, panelChildren)
-	noticeLabel = UI.label({
-		Name = "Notice",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 72),
-		Size = UDim2.fromOffset(560, 28),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextStrokeTransparency = 0.4,
-		Visible = false,
-	})
-
-	local guiChildren: { Instance } = { panel, noticeLabel }
-	UI.create("ScreenGui", {
+	local gui = UI.create("ScreenGui", {
 		Name = "PartyGui",
 		ResetOnSpawn = false,
-		IgnoreGuiInset = false,
 		Parent = player:FindFirstChildOfClass("PlayerGui"),
-	}, guiChildren)
+	})
+	toast = buildToast()
+	toast.Parent = gui
+
+	local createRemote = remotes:WaitForChild("RequestCreateRoom") :: RemoteEvent
+	local startRemote = remotes:WaitForChild("RequestStartNow") :: RemoteEvent
+	local leaveRemote = remotes:WaitForChild("RequestLeaveParty") :: RemoteEvent
+	local friendsRemote = remotes:WaitForChild("RequestSetFriendsOnly") :: RemoteEvent
+	RoomPanel.mount(gui, {
+		create = function(capacity, friendsOnly)
+			createRemote:FireServer(capacity, friendsOnly)
+		end,
+		leave = function()
+			leaveRemote:FireServer()
+		end,
+		startNow = function()
+			startRemote:FireServer()
+		end,
+		setFriendsOnly = function(enabled)
+			friendsRemote:FireServer(enabled)
+		end,
+	})
 end
 
 function PartyController.start()
-	local leaveRemote = remotes:WaitForChild("RequestLeaveParty") :: RemoteEvent
-	local friendsRemote = remotes:WaitForChild("RequestSetFriendsOnly") :: RemoteEvent
 	local noticeRemote = remotes:WaitForChild("PartyNotice") :: RemoteEvent
-
-	leaveButton.Activated:Connect(function()
-		leaveRemote:FireServer()
-	end)
-	friendsButton.Activated:Connect(function()
-		local lift = currentLift
-		if lift then
-			friendsRemote:FireServer(lift:GetAttribute(Attributes.LIFT_FRIENDS_ONLY) ~= true)
-		end
-	end)
 	noticeRemote.OnClientEvent:Connect(showNotice)
 
 	player:GetAttributeChangedSignal(Attributes.PARTY_LIFT):Connect(function()
-		currentLift = findLift(player:GetAttribute(Attributes.PARTY_LIFT))
-		refresh()
+		setLift(findLift(player:GetAttribute(Attributes.PARTY_LIFT)))
 	end)
-	currentLift = findLift(player:GetAttribute(Attributes.PARTY_LIFT))
-	refresh()
+	setLift(findLift(player:GetAttribute(Attributes.PARTY_LIFT)))
 
 	task.spawn(function()
 		while true do

@@ -1,5 +1,6 @@
 --!strict
 
+local PartyConfig = require(script.Parent.Parent.Config.PartyConfig)
 local Validate = require(script.Parent.Parent.Shared.Validate)
 
 export type RateLimit = {
@@ -17,6 +18,14 @@ export type EventDefinition = {
 }
 
 local Requests: { [string]: RequestDefinition } = {
+	RequestCreateRoom = {
+		args = { Validate.integerInRange(1, PartyConfig.MAX_PARTY_SIZE), Validate.boolean },
+		rateLimit = { capacity = 3, refillPerSecond = 1 },
+	},
+	RequestStartNow = {
+		args = {},
+		rateLimit = { capacity = 2, refillPerSecond = 0.5 },
+	},
 	RequestLeaveParty = {
 		args = {},
 		rateLimit = { capacity = 3, refillPerSecond = 1 },
@@ -29,7 +38,7 @@ local Requests: { [string]: RequestDefinition } = {
 
 local Events: { [string]: EventDefinition } = {
 	PartyNotice = {
-		payload = "code: Full | Launching | FriendsOnly | Teleporting | Simulated | Failed",
+		payload = "code: Full | Launching | Creating | FriendsOnly | SetupTimeout | Teleporting | Simulated | Failed",
 	},
 }
 

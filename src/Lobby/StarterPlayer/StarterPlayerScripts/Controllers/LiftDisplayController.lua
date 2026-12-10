@@ -11,13 +11,14 @@ local UI = require(script.Parent.Parent.Components.UI)
 
 type Display = {
 	gui: BillboardGui,
-	title: TextLabel,
+	count: TextLabel,
 	status: TextLabel,
 	connection: RBXScriptConnection,
 }
 
 local REFRESH_SECONDS = 0.25
 local MAX_DISTANCE = 140
+local DISPLAY_SIZE = UDim2.fromScale(6, 1.8)
 
 local displays: { [Model]: Display } = {}
 
@@ -38,17 +39,20 @@ local function render(lift: Model, display: Display)
 	local friendsOnly = lift:GetAttribute(Attributes.LIFT_FRIENDS_ONLY) == true
 	local launchAt = lift:GetAttribute(Attributes.LIFT_LAUNCH_AT)
 
-	display.title.Text = string.upper(lift.Name)
+	display.count.Text = `{count}/{capacity}`
 	if state == "Launching" then
 		display.status.Text = "DESCENDING"
 		display.status.TextColor3 = UI.Theme.Danger
+	elseif state == "Creating" then
+		display.status.Text = "SETTING UP"
+		display.status.TextColor3 = UI.Theme.Muted
 	elseif state == "Filling" and type(launchAt) == "number" then
 		local seconds = math.max(0, math.ceil(launchAt - Workspace:GetServerTimeNow()))
-		display.status.Text = `{count}/{capacity}  ·  {seconds}s{if friendsOnly then "  ·  FRIENDS" else ""}`
+		display.status.Text = `DEPARTS IN {seconds}s{if friendsOnly then "  ·  FRIENDS" else ""}`
 		display.status.TextColor3 = UI.Theme.Accent
 	else
-		display.status.Text = `OPEN  ·  {count}/{capacity}`
-		display.status.TextColor3 = UI.Theme.Text
+		display.status.Text = "OPEN"
+		display.status.TextColor3 = UI.Theme.Muted
 	end
 end
 
@@ -61,33 +65,36 @@ local function addLift(instance: Instance)
 		return
 	end
 
+	local counter = instance:FindFirstChild("Counter")
+	local anchor: BasePart = if counter and counter:IsA("BasePart") then counter else zone
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local title = UI.label({
-		Size = UDim2.fromScale(1, 0.5),
+	local count = UI.label({
+		Size = UDim2.fromScale(1, 0.64),
 		FontFace = UI.Theme.FontBold,
-		TextSize = 20,
+		TextColor3 = UI.Theme.Accent,
+		TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	local status = UI.label({
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromScale(1, 0.5),
-		TextSize = 16,
+		Position = UDim2.fromScale(0, 0.66),
+		Size = UDim2.fromScale(1, 0.3),
+		TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	local gui: BillboardGui = UI.create("BillboardGui", {
 		Name = `LiftDisplay_{instance.Name}`,
-		Adornee = zone,
-		Size = UDim2.fromOffset(240, 64),
-		StudsOffsetWorldSpace = Vector3.new(0, zone.Size.Y / 2 + 2, 0),
+		Adornee = anchor,
+		Size = DISPLAY_SIZE,
+		StudsOffsetWorldSpace = if anchor == zone then Vector3.new(0, zone.Size.Y / 2 + 2, 0) else Vector3.zero,
 		MaxDistance = MAX_DISTANCE,
 		LightInfluence = 0,
 		ResetOnSpawn = false,
 		Parent = playerGui,
-	}, { title, status })
+	}, { count, status })
 
 	local display: Display = {
 		gui = gui,
-		title = title,
+		count = count,
 		status = status,
 		connection = instance.AttributeChanged:Connect(function()
 			local current = displays[instance]

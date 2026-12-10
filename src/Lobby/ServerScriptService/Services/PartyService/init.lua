@@ -20,10 +20,12 @@ type Lift = {
 	zone: BasePart,
 	exit: BasePart,
 	capacity: number,
+	maxCapacity: number,
 	machine: StateMachine.StateMachine,
 	members: { Player },
 	friendsOnly: boolean,
 	launchAt: number?,
+	setupEndsAt: number?,
 	timerToken: number,
 }
 
@@ -77,6 +79,7 @@ local function sync(lift: Lift)
 	model:SetAttribute(Attributes.LIFT_LAUNCH_AT, lift.launchAt)
 	model:SetAttribute(Attributes.LIFT_FRIENDS_ONLY, lift.friendsOnly)
 	model:SetAttribute(Attributes.LIFT_LEADER, if leader then leader.UserId else nil)
+	model:SetAttribute(Attributes.LIFT_SETUP_ENDS_AT, lift.setupEndsAt)
 end
 
 local function setLiftState(lift: Lift, to: string): boolean
@@ -104,6 +107,8 @@ local function clearMembers(lift: Lift)
 	table.clear(lift.members)
 	lift.friendsOnly = false
 	lift.launchAt = nil
+	lift.setupEndsAt = nil
+	lift.capacity = lift.maxCapacity
 	lift.timerToken += 1
 end
 
@@ -139,7 +144,8 @@ local function removeMember(player: Player, lift: Lift)
 	partyOf[player] = nil
 	player:SetAttribute(Attributes.PARTY_LIFT, nil)
 
-	if #lift.members == 0 and lift.machine:getState() == "Filling" then
+	local state = lift.machine:getState()
+	if #lift.members == 0 and (state == "Filling" or state == "Creating") then
 		setLiftState(lift, "Idle")
 		clearMembers(lift)
 	end
@@ -151,6 +157,21 @@ local function reject(player: Player, lift: Lift, reason: string)
 	blockedFrom[player] = lift
 	moveToExit(player, lift)
 	NetworkService.fireClient("PartyNotice", player, reason)
+end
+
+-- The creator has SETUP_SECONDS to create the room; otherwise they are moved out and the lift frees up.
+local function beginSetup(lift: Lift)
+	lift.timerToken += 1
+	local token = lift.timerToken
+	lift.setupEndsAt = serverNow() + PartyConfig.SETUP_SECONDS
+	task.delay(PartyConfig.SETUP_SECONDS, function()
+		local creator = lift.members[1]
+		if lift.timerToken ~= token or lift.machine:getState() ~= "Creating" or not creator then
+			return
+		end
+		removeMember(creator, lift)
+		reject(creator, lift, "SetupTimeout")
+	end)
 end
 
 local function completeJoin(player: Player, lift: Lift)
@@ -172,9 +193,11 @@ local function completeJoin(player: Player, lift: Lift)
 	partyOf[player] = lift
 	player:SetAttribute(Attributes.PARTY_LIFT, lift.name)
 	if lift.machine:getState() == "Idle" then
-		setLiftState(lift, "Filling")
+		setLiftState(lift, "Creating")
+		beginSetup(lift)
+	else
+		scheduleLaunch(lift)
 	end
-	scheduleLaunch(lift)
 	sync(lift)
 	log:debug(`{player.Name} joined {lift.name} ({#lift.members}/{lift.capacity})`)
 end
@@ -295,16 +318,19 @@ local function registerLift(instance: Instance)
 		end
 	end
 
+	local capacity = PartyRules.clampCapacity(instance:GetAttribute("Capacity"), PartyConfig.MAX_PARTY_SIZE)
 	local lift: Lift = {
 		name = instance.Name,
 		model = instance,
 		zone = zone,
 		exit = exit,
-		capacity = PartyRules.clampCapacity(instance:GetAttribute("Capacity"), PartyConfig.MAX_PARTY_SIZE),
+		capacity = capacity,
+		maxCapacity = capacity,
 		machine = StateMachine.new("Idle", PartyRules.LIFT_TRANSITIONS),
 		members = {},
 		friendsOnly = false,
 		launchAt = nil,
+		setupEndsAt = nil,
 		timerToken = 0,
 	}
 	lifts[instance] = lift
@@ -333,11 +359,36 @@ end
 
 local function onRequestLeaveParty(player: Player)
 	local lift = partyOf[player]
-	if not lift or lift.machine:getState() ~= "Filling" then
+	local state = if lift then lift.machine:getState() else nil
+	if not lift or (state ~= "Filling" and state ~= "Creating") then
 		return
 	end
 	removeMember(player, lift)
 	moveToExit(player, lift)
+end
+
+local function onRequestCreateRoom(player: Player, capacity: number, friendsOnly: boolean)
+	local lift = partyOf[player]
+	if not lift or lift.members[1] ~= player or lift.machine:getState() ~= "Creating" then
+		return
+	end
+	if not setLiftState(lift, "Filling") then
+		return
+	end
+	lift.capacity = PartyRules.clampCapacity(capacity, lift.maxCapacity)
+	lift.friendsOnly = friendsOnly
+	lift.setupEndsAt = nil
+	scheduleLaunch(lift)
+	sync(lift)
+	log:debug(`{player.Name} created a room in {lift.name} ({lift.capacity} players, friends only: {friendsOnly})`)
+end
+
+local function onRequestStartNow(player: Player)
+	local lift = partyOf[player]
+	if not lift or lift.members[1] ~= player or lift.machine:getState() ~= "Filling" then
+		return
+	end
+	launch(lift)
 end
 
 local function onRequestSetFriendsOnly(player: Player, enabled: boolean)
@@ -350,6 +401,8 @@ local function onRequestSetFriendsOnly(player: Player, enabled: boolean)
 end
 
 function PartyService.start()
+	NetworkService.onRequest("RequestCreateRoom", onRequestCreateRoom)
+	NetworkService.onRequest("RequestStartNow", onRequestStartNow)
 	NetworkService.onRequest("RequestLeaveParty", onRequestLeaveParty)
 	NetworkService.onRequest("RequestSetFriendsOnly", onRequestSetFriendsOnly)
 

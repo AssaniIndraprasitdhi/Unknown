@@ -68,7 +68,8 @@
         "Bootstrap": { "$path": "src/StarterPlayer/StarterPlayerScripts/Bootstrap.client.lua" },
         "LoadOrder": { "$path": "src/Lobby/StarterPlayer/StarterPlayerScripts/LoadOrder.lua" },
         "Controllers": { "$path": "src/Lobby/StarterPlayer/StarterPlayerScripts/Controllers" },
-        "Components": { "$path": "src/StarterPlayer/StarterPlayerScripts/Components" }
+        "Components": { "$path": "src/StarterPlayer/StarterPlayerScripts/Components" },
+        "LobbyComponents": { "$path": "src/Lobby/StarterPlayer/StarterPlayerScripts/Components" }
       }
     }
   }

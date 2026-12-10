@@ -13,4 +13,5 @@ return table.freeze({
 	LIFT_LAUNCH_AT = "LiftLaunchAt",
 	LIFT_FRIENDS_ONLY = "LiftFriendsOnly",
 	LIFT_LEADER = "LiftLeader",
+	LIFT_SETUP_ENDS_AT = "LiftSetupEndsAt",
 })

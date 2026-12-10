@@ -6,10 +6,13 @@ local TweenService = game:GetService("TweenService")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local MissionConfig = require(ReplicatedStorage.Config.MissionConfig)
+local LobbyTheme = require(script.Parent.Parent.LobbyComponents.LobbyTheme)
 local UI = require(script.Parent.Parent.Components.UI)
 
 local FADE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local PANEL_WIDTH = 380
+local PANEL_WIDTH = 360
+
+local Color, Fonts = LobbyTheme.Color, LobbyTheme.Font
 
 local player = Players.LocalPlayer
 
@@ -36,80 +39,76 @@ function BriefingController.init()
 
 	local children: { Instance } = {
 		UI.create("UIPadding", {
-			PaddingTop = UDim.new(0, 18),
-			PaddingBottom = UDim.new(0, 18),
-			PaddingLeft = UDim.new(0, 18),
-			PaddingRight = UDim.new(0, 18),
+			PaddingTop = UDim.new(0, 22),
+			PaddingBottom = UDim.new(0, 22),
+			PaddingLeft = UDim.new(0, 22),
+			PaddingRight = UDim.new(0, 22),
 		}),
 		UI.create("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			Padding = UDim.new(0, 10),
 		}),
-		UI.label({
+		LobbyTheme.caption("MISSION BRIEFING  ·  CLASSIFIED", {
 			LayoutOrder = 1,
-			Size = UDim2.new(1, 0, 0, 16),
-			Text = "MISSION BRIEFING  //  CLASSIFIED",
-			TextColor3 = UI.Theme.Danger,
-			TextSize = 13,
+			Size = UDim2.new(1, 0, 0, 14),
+			TextColor3 = Color.Danger,
 		}),
-		UI.label({
+		LobbyTheme.text({
 			LayoutOrder = 2,
-			Size = UDim2.new(1, 0, 0, 24),
+			Size = UDim2.new(1, 0, 0, 22),
 			Text = mission.codename,
-			FontFace = UI.Theme.FontBold,
-			TextSize = 20,
+			FontFace = Fonts.Bold,
+			TextSize = 18,
 		}),
-		UI.label({
-			LayoutOrder = 3,
+		LobbyTheme.accentBar({ LayoutOrder = 3 }),
+		LobbyTheme.text({
+			LayoutOrder = 4,
 			Size = UDim2.new(1, 0, 0, 16),
 			Text = mission.location,
-			TextColor3 = UI.Theme.Muted,
-			TextSize = 13,
+			TextColor3 = Color.Muted,
+			TextSize = 12,
 		}),
-		UI.label({
-			LayoutOrder = 4,
+		LobbyTheme.text({
+			LayoutOrder = 5,
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			Text = mission.summary,
-			TextSize = 14,
-			LineHeight = 1.15,
+			TextSize = 13,
+			TextWrapped = true,
+			TextTruncate = Enum.TextTruncate.None,
+			LineHeight = 1.2,
 		}),
-		UI.label({
-			LayoutOrder = 5,
-			Size = UDim2.new(1, 0, 0, 18),
-			Text = "OBJECTIVES",
-			TextColor3 = UI.Theme.Accent,
-			FontFace = UI.Theme.FontBold,
-			TextSize = 14,
-		}),
+		LobbyTheme.caption("OBJECTIVES", { LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 14) }),
 	}
 	for index, objective in mission.objectives do
 		table.insert(
 			children,
-			UI.label({
-				LayoutOrder = 5 + index,
+			LobbyTheme.text({
+				LayoutOrder = 6 + index,
 				Size = UDim2.fromScale(1, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				Text = `{string.format("%02d", index)}   {objective}`,
-				TextSize = 14,
+				TextSize = 13,
+				TextWrapped = true,
+				TextTruncate = Enum.TextTruncate.None,
 			})
 		)
 	end
 
 	group = UI.create("CanvasGroup", {
 		Name = "Briefing",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -24, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -24, 0, 24),
 		Size = UDim2.fromOffset(PANEL_WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = UI.Theme.Panel,
-		BackgroundTransparency = UI.Theme.PanelTransparency,
+		BackgroundColor3 = Color.Surface,
 		BorderSizePixel = 0,
 		GroupTransparency = 1,
 		Visible = false,
 	}, children)
-	UI.create("UICorner", { CornerRadius = UDim.new(0, 4), Parent = group })
-	UI.create("UIStroke", { Color = UI.Theme.Stroke, Thickness = 1, Parent = group })
+	LobbyTheme.corner(group, 14)
+	LobbyTheme.stroke(group, Color.Edge, 1.5)
+	LobbyTheme.autoScale(group)
 
 	UI.create("ScreenGui", {
 		Name = "BriefingGui",

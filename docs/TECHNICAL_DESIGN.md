@@ -76,9 +76,11 @@ Lobby place (`src/Lobby/ReplicatedStorage/Remotes/RemoteDefinitions`):
 
 | Name | Direction | Payload | Rate limit | Server checks |
 |---|---|---|---|---|
-| `RequestLeaveParty` | Client → Server | none | burst 3, 1/s | in a party, lift `Filling` |
+| `RequestCreateRoom` | Client → Server | `capacity: integer 1..MAX_PARTY_SIZE`, `friendsOnly: boolean` | burst 3, 1/s | room creator (first member), lift `Creating`; capacity clamped to the lift's `Capacity` |
+| `RequestStartNow` | Client → Server | none | burst 2, 0.5/s | party leader, lift `Filling` |
+| `RequestLeaveParty` | Client → Server | none | burst 3, 1/s | in a party, lift `Creating` or `Filling` |
 | `RequestSetFriendsOnly` | Client → Server | `enabled: boolean` | burst 3, 1/s | party leader, lift `Filling` |
-| `PartyNotice` | Server → Client | `code: string` (`Full`, `Launching`, `FriendsOnly`, `Teleporting`, `Simulated`, `Failed`) | — | — |
+| `PartyNotice` | Server → Client | `code: string` (`Full`, `Launching`, `Creating`, `FriendsOnly`, `SetupTimeout`, `Teleporting`, `Simulated`, `Failed`) | — | — |
 
 `NetworkService` pipeline for every request: player still in game → per-player rate limit → exact argument count → per-argument validator → handler bound → handler runs inside `xpcall`. Rejections are dropped silently for the client and logged at most once per 5 s per player.
 
