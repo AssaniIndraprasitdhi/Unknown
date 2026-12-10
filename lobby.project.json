@@ -19,31 +19,31 @@
         "Technology": { "Enum": 4 },
         "ClockTime": 0,
         "Brightness": 0,
-        "Ambient": [0.09, 0.1, 0.12],
-        "OutdoorAmbient": [0.08, 0.09, 0.11],
-        "EnvironmentDiffuseScale": 0.2,
-        "EnvironmentSpecularScale": 0.5,
+        "Ambient": [0.42, 0.4, 0.38],
+        "OutdoorAmbient": [0.36, 0.34, 0.32],
+        "EnvironmentDiffuseScale": 0,
+        "EnvironmentSpecularScale": 0.4,
         "GlobalShadows": true,
-        "ExposureCompensation": 0.1
+        "ExposureCompensation": 0.2
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.3,
+          "Density": 0,
           "Offset": 0,
-          "Color": [0.2, 0.22, 0.26],
-          "Decay": [0.1, 0.11, 0.14],
+          "Color": [0.2, 0.17, 0.14],
+          "Decay": [0.12, 0.1, 0.08],
           "Glare": 0,
-          "Haze": 1
+          "Haze": 0
         }
       },
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
-        "$properties": { "Saturation": -0.15, "Contrast": 0.1, "TintColor": [0.92, 0.95, 1] }
+        "$properties": { "Saturation": 0.1, "Contrast": 0.1, "TintColor": [1, 0.97, 0.94] }
       },
       "Bloom": {
         "$className": "BloomEffect",
-        "$properties": { "Intensity": 0.7, "Size": 24, "Threshold": 1.3 }
+        "$properties": { "Intensity": 0.9, "Size": 28, "Threshold": 1 }
       }
     },
     "ReplicatedStorage": {

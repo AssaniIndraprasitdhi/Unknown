@@ -1,8 +1,19 @@
 # UNKNOWN — Development Tasks and Milestones
-Version: 1.0 | Status: Foundation baseline
+Version: 1.1 | Status: M0–M1 implemented; Lobby (L) in progress — see Progress
 
 ## Schedule assumption
 A 24–32 week initial planning window for a solo developer. This is a planning estimate, not a guarantee. Re-estimate after the first vertical slice.
+
+## Progress (updated 2026-12-10)
+| Milestone | State |
+|---|---|
+| M0 Foundation | 8 / 10 done. Open: M0-03 (install VS Code extensions), M0-07 (Rojo sync check in Studio). |
+| M1 Core Framework | 3 / 10 done (M1-03, M1-05, M1-10). The other 7 are implemented, pure parts unit-tested; they still need a Studio check in the Game place. |
+| L Lobby | L-01, L-02, L-03, L-06 implemented. The Lobby place runs in a Studio local server test (2026-12-09: bootstrap `Ready` on server and client, 5 lifts registered, lift join/leave). Not yet play-verified: the create-room flow, room UI and the dark hall. L-04, L-05, L-07–L-11 not started. |
+| M2–M9 | Not started. |
+
+Checks on 2026-12-10: `stylua`, `selene`, 57 / 57 unit tests, scene build, both `rojo build`s and both `luau-lsp analyze` runs pass.
+Next: play-verify the Lobby room flow (1, 2 and 4 players), then L-04/L-05 (needs published places) or M2.
 
 ## M0 — Project Foundation
 - [x] M0-01 Create Git repository.
@@ -28,17 +39,17 @@ Acceptance: a clean project opens in Studio, Rojo syncs a test script, Git track
 - [ ] M1-07 Match state machine. (transition tables unit-tested; Studio verification pending)
 - [ ] M1-08 Remote validation utility. (validators/rate limiter unit-tested; Studio verification pending)
 - [ ] M1-09 Error handling. (implemented; Studio verification pending)
-- [x] M1-10 Initial tests. (Lune: 40 unit tests passing)
+- [x] M1-10 Initial tests. (Lune: 57 unit tests in 8 specs, passing on 2026-12-10)
 
 Acceptance: server and client initialize predictably; match/player state transitions are validated; invalid remote requests are rejected safely.
 
 ## L — Lobby (prioritised by developer before M2, 2026-12-08; design in `docs/LOBBY.md`)
-- [ ] L-01 Two-place project (Lobby + Game), shared bootstrap with per-place `LoadOrder`. (implemented; both places build and type-check; Studio verification pending)
+- [ ] L-01 Two-place project (Lobby + Game), shared bootstrap with per-place `LoadOrder`. (implemented; both places build and type-check; Lobby place verified in a Studio local server test on 2026-12-09 — server and client bootstrap `Ready`; Game place verification pending)
 - [ ] L-02 PartyService: lift zones, join/leave, countdown, friends-only, simulated launch. (implemented; `PartyRules` unit-tested; Studio verification pending)
-- [ ] L-03 Lobby client: lift displays, party HUD, mission briefing, notices. (implemented; Studio verification pending)
+- [ ] L-03 Lobby client: lift displays, party HUD, mission briefing, notices. (implemented; 2026-12-09: create-room flow — `Creating` lift state, `RequestCreateRoom`/`RequestStartNow`, minimal dark `RoomPanel` + `LobbyTheme` with amber accents; UI layout checked in a Studio edit-mode preview; Studio play verification pending)
 - [ ] L-04 Real launch: publish places, set `PlaceConfig`, ReserveServer + MemoryStore manifest + TeleportAsync with retries.
 - [ ] L-05 Game place admission: manifest-based admission, arrival timeout, return-to-lobby after results.
-- [ ] L-06 Lobby scene: indoor facility intake hall with five lifts, lighting, ambience; stations for the meta systems. (Revised 2026-12-08 from a surface base camp. Implemented: generator `tools/scene/LobbyHall.luau` synced to `Workspace.LobbyHall`, Lighting in `lobby.project.json`, `AmbienceController`, Blender preview; hall unit-tested; sound IDs not chosen yet; Studio verification pending)
+- [ ] L-06 Lobby scene: indoor facility intake hall with five lifts, lighting, ambience; stations for the meta systems. (Revised 2026-12-08 from a surface base camp; look revised 2026-12-09 to a dark minimal hall with amber neon (after a white variant) and lift counters, with 4 × 4 floor tiles and ceiling panels; 2026-12-10: recessed ceiling light panels, warmer Ambient 0.4, amber light in front of each lift; lifts, signs, table, screens and desk resized to character scale (room size unchanged). Implemented: generator `tools/scene/LobbyHall.luau` + `Kit.luau` synced to `Workspace.LobbyHall`, Lighting in `lobby.project.json`, `AmbienceController`, lift counter in `LiftDisplayController`, Blender preview; hall unit-tested; sound IDs not chosen yet; Studio verification pending)
 - [ ] L-07 Player data: DataStore profile per player with schema version, session lock, retries, autosave, save on leave and shutdown.
 - [ ] L-08 Leaderboard: per-player stats and top list on `Leaderboard.Screen`.
 - [ ] L-09 Evidence Archive: server-recorded recovered evidence shown at `EvidenceArchive.Screen`.

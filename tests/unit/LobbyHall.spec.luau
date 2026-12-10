@@ -57,6 +57,16 @@ return {
 		end
 	end,
 
+	["every lift has an invisible counter anchor outside its zone"] = function()
+		for _, lift in tagged(roundTrip(), "PartyLift") do
+			local counter = lift:FindFirstChild("Counter")
+			Assert.isTrue(counter ~= nil and counter:IsA("BasePart"), `{lift.Name} Counter`)
+			Assert.equal(counter.Transparency, 1, `{lift.Name} Counter transparency`)
+			Assert.isFalse(counter.CanCollide, `{lift.Name} Counter.CanCollide`)
+			Assert.isFalse(inside(lift.Zone, counter.CFrame.Position), `{lift.Name} Counter inside Zone`)
+		end
+	end,
+
 	["lift exits are outside every boarding zone"] = function()
 		local root = LobbyHall.build()
 		for _, lift in tagged(root, "PartyLift") do

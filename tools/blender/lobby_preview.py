@@ -5,11 +5,12 @@ so the preview always matches the scene Rojo syncs. Run headless from the repo r
   blender --background --factory-startup --python tools/blender/lobby_preview.py -- . [--quick] [--shot=N]
 
 Outputs:
-  assets/exports/lobby/_hall_spawn.jpg, _hall_lifts.jpg, _hall_side.jpg, _hall_overview.jpg
+  assets/exports/lobby/_hall_spawn.jpg, _hall_lifts.jpg, _hall_leaderboard.jpg, _hall_archive.jpg, _hall_overview.jpg
   build/LOBBY_PREVIEW.blend
 
 Roblox studs map to Blender metres with 1 stud = 0.28 m and axes (x, y, z) -> (-x, z, y).
-SurfaceGui text is drawn with Blender's default font; the player figure exists only in the preview.
+SurfaceGui text is drawn with Blender's default font and panels without rounded corners; a compositor bloom
+stands in for Roblox's BloomEffect. The player figure exists only in the preview.
 """
 
 import json
@@ -43,14 +44,17 @@ SURFACE = {
     "Fabric": (0.95, 0.0),
 }
 
-CUTAWAY = {"Ceiling", "CeilingBeam", "LightHousing", "LightPanel"}
+CUTAWAY = {"Ceiling", "CeilingPanel", "LightBezel", "LightPanel"}
 
 SHOTS = [
-    {"file": "_hall_spawn.jpg", "camera": (6, 9, -41), "target": (0, 7, 40), "fov": 62, "player": True, "exposure": 0.0},
-    {"file": "_hall_lifts.jpg", "camera": (14, 8, 12), "target": (6, 9, 50), "fov": 60, "player": True, "exposure": 0.0},
-    {"file": "_hall_side.jpg", "camera": (-24, 9, -20), "target": (63, 9, 2), "fov": 60, "player": True, "exposure": 0.0},
-    {"file": "_hall_overview.jpg", "camera": (70, 95, -85), "target": (0, 0, 8), "fov": 48, "player": False, "exposure": 0.3, "cutaway": True},
+    {"file": "_hall_spawn.jpg", "camera": (5, 7, -20), "target": (0, 8, 44), "fov": 62, "player": True, "exposure": 0.0},
+    {"file": "_hall_lifts.jpg", "camera": (26, 6, 20), "target": (4, 8, 48), "fov": 60, "player": True, "exposure": 0.0},
+    {"file": "_hall_leaderboard.jpg", "camera": (-20, 9, -14), "target": (60, 10, 18), "fov": 60, "player": True, "exposure": 0.0},
+    {"file": "_hall_archive.jpg", "camera": (20, 9, -16), "target": (-60, 9, 16), "fov": 60, "player": True, "exposure": 0.0},
+    {"file": "_hall_overview.jpg", "camera": (70, 90, -70), "target": (0, 0, 18), "fov": 48, "player": False, "exposure": 0.3, "cutaway": True},
 ]
+
+ALIGN = {"Left": ("LEFT", 0.0), "Center": ("CENTER", 0.5), "Right": ("RIGHT", 1.0)}
 
 
 def srgb(color):
@@ -128,10 +132,12 @@ class Library:
             )
         return self.materials[key]
 
-    def text_material(self, color):
-        key = ("Text", *(round(c, 3) for c in color))
+    def gui_material(self, color, transparency=0.0):
+        key = ("Gui", *(round(c, 3) for c in color), round(transparency, 2))
         if key not in self.materials:
-            self.materials[key] = new_material(f"MAT_Text_{len(self.materials)}", srgb(color), 0.5, 0.0, 2.5)
+            self.materials[key] = new_material(
+                f"MAT_Gui_{len(self.materials)}", srgb(color), 0.5, 0.0, 1.2, 1.0 - transparency
+            )
         return self.materials[key]
 
 
@@ -201,26 +207,58 @@ def build_lights(collection, lights):
         collection.objects.link(obj)
 
 
+def gui_matrix(entry, offset, anchor_x=0.5):
+    """Matrix for a point on a SurfaceGui face: anchor_x picks the left, centre or right of the element box."""
+    normal, right, up, depth, width, height = face_frame(entry["face"], entry["size"])
+    (px, py), (ex, ey) = entry["position"], entry["extent"]
+    u = (px + ex * anchor_x - 0.5) * width
+    v = (0.5 - (py + ey / 2)) * height
+    local = normal * (depth + offset) + right * u + up * v
+    axes = Matrix((right, up, normal)).transposed()
+    return host_matrix(entry["cframe"]) @ Matrix.Translation(local) @ axes.to_4x4(), ex * width, ey * height
+
+
+def build_panels(collection, library, panels):
+    layers = {}
+    for index, entry in enumerate(panels):
+        key = (entry["face"], *entry["cframe"][:3])
+        layer = layers.get(key, 0)
+        layers[key] = layer + 1
+        matrix, width, height = gui_matrix(entry, 0.008 + layer * 0.0008)
+        pieces = []
+        if entry["transparency"] < 1:
+            pieces.append(((0, 0), (width, height), library.gui_material(entry["fill"], entry["transparency"])))
+        if entry.get("stroke"):
+            t = entry["thickness"]
+            stroke = library.gui_material(entry["stroke"])
+            pieces += [
+                ((0, (height + t) / 2), (width + 2 * t, t), stroke),
+                ((0, -(height + t) / 2), (width + 2 * t, t), stroke),
+                (((width + t) / 2, 0), (t, height), stroke),
+                ((-(width + t) / 2, 0), (t, height), stroke),
+            ]
+        for (x, y), (w, h), material in pieces:
+            obj = bpy.data.objects.new(f"Panel_{index}", library.mesh("Block", (w, h, 0.002)))
+            obj.matrix_world = matrix @ Matrix.Translation((x, y, 0))
+            if not obj.data.materials:
+                obj.data.materials.append(None)
+            obj.material_slots[0].link = "OBJECT"
+            obj.material_slots[0].material = material
+            collection.objects.link(obj)
+
+
 def build_texts(collection, library, texts):
     for index, entry in enumerate(texts):
-        normal, right, up, depth, width, height = face_frame(entry["face"], entry["size"])
-        (px, py), (ex, ey) = entry["position"], entry["extent"]
-        u = (px + ex / 2 - 0.5) * width
-        v = (0.5 - (py + ey / 2)) * height
-        local = normal * (depth + 0.03) + right * u + up * v
-        box_height, box_width = ey * height, ex * width
-        size = min(box_height * 0.8, box_width / (0.62 * max(len(entry["text"]), 1)))
-
+        align, anchor_x = ALIGN.get(entry.get("align"), ALIGN["Center"])
+        matrix, box_width, box_height = gui_matrix(entry, 0.03, anchor_x)
         curve = bpy.data.curves.new(f"Text_{index}", "FONT")
         curve.body = entry["text"]
-        curve.align_x = "CENTER"
+        curve.align_x = align
         curve.align_y = "CENTER"
-        curve.size = size
-        curve.materials.append(library.text_material(entry["color"]))
+        curve.size = min(box_height * 0.8, box_width / (0.62 * max(len(entry["text"]), 1)))
+        curve.materials.append(library.gui_material(entry["color"]))
         obj = bpy.data.objects.new(curve.name, curve)
-        host = host_matrix(entry["cframe"])
-        axes = Matrix((right, up, normal)).transposed()
-        obj.matrix_world = host @ Matrix.Translation(local) @ axes.to_4x4()
+        obj.matrix_world = matrix
         collection.objects.link(obj)
 
 
@@ -254,18 +292,12 @@ def build_player(collection, library):
     return root
 
 
-def setup_scene(scene):
+def setup_scene(scene, lighting):
     world = bpy.data.worlds.new("Hall")
     if world.node_tree is None:
         set_attr(world, "use_nodes", True)
-    nodes = world.node_tree.nodes
-    background = nodes.get("Background")
-    background.inputs["Color"].default_value = (0.012, 0.013, 0.016, 1.0)
-    scatter = nodes.new("ShaderNodeVolumeScatter")
-    scatter.inputs["Color"].default_value = (0.7, 0.75, 0.82, 1.0)
-    scatter.inputs["Density"].default_value = 0.006
-    scatter.inputs["Anisotropy"].default_value = 0.3
-    world.node_tree.links.new(scatter.outputs["Volume"], nodes.get("World Output").inputs["Volume"])
+    background = world.node_tree.nodes.get("Background")
+    background.inputs["Color"].default_value = (*srgb(lighting["$properties"]["Ambient"]), 1.0)
     scene.world = world
 
     scene.render.engine = "BLENDER_EEVEE"
@@ -275,10 +307,6 @@ def setup_scene(scene):
     scene.render.image_settings.quality = 90
     eevee = scene.eevee
     set_attr(eevee, "taa_render_samples", 64)
-    set_attr(eevee, "volumetric_tile_size", "8")
-    set_attr(eevee, "volumetric_samples", 64)
-    set_attr(eevee, "volumetric_end", 60.0)
-    set_attr(eevee, "use_volumetric_shadows", True)
     set_attr(eevee, "use_raytracing", True)
     set_attr(eevee, "use_shadows", True)
     set_attr(scene.view_settings, "view_transform", "AgX")
@@ -286,6 +314,25 @@ def setup_scene(scene):
     if "--quick" in sys.argv:
         scene.render.resolution_percentage = 50
         set_attr(eevee, "taa_render_samples", 16)
+    add_bloom(scene, lighting["Bloom"]["$properties"])
+
+
+def add_bloom(scene, bloom):
+    try:
+        tree = bpy.data.node_groups.new("PreviewCompositor", "CompositorNodeTree")
+        tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+        layers = tree.nodes.new("CompositorNodeRLayers")
+        glare = tree.nodes.new("CompositorNodeGlare")
+        output = tree.nodes.new("NodeGroupOutput")
+        glare.inputs["Type"].default_value = "Bloom"
+        glare.inputs["Threshold"].default_value = bloom["Threshold"]
+        glare.inputs["Strength"].default_value = bloom["Intensity"]
+        glare.inputs["Size"].default_value = 0.6
+        tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
+        tree.links.new(glare.outputs["Image"], output.inputs[0])
+        scene.compositing_node_group = tree
+    except (AttributeError, KeyError, TypeError, ValueError, RuntimeError) as error:
+        print(f"PREVIEW bloom skipped: {error}")
 
 
 def main():
@@ -295,6 +342,8 @@ def main():
         raise SystemExit(f"{source} not found; run `lune run tools/scene/build` first")
     with open(source, encoding="utf-8") as handle:
         hall = json.load(handle)
+    with open(os.path.join(repo, "lobby.project.json"), encoding="utf-8") as handle:
+        lighting = json.load(handle)["tree"]["Lighting"]
     export_dir = os.path.join(repo, "assets", "exports", "lobby")
     os.makedirs(export_dir, exist_ok=True)
 
@@ -305,9 +354,10 @@ def main():
     scene.collection.children.link(collection)
     parts = build_parts(collection, library, hall["parts"])
     build_lights(collection, hall["lights"])
+    build_panels(collection, library, hall["panels"])
     build_texts(collection, library, hall["texts"])
     player = build_player(collection, library)
-    setup_scene(scene)
+    setup_scene(scene, lighting)
 
     camera_data = bpy.data.cameras.new("PreviewCamera")
     camera_data.sensor_fit = "VERTICAL"
@@ -342,7 +392,10 @@ def main():
 
     frame(SHOTS[0])
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(repo, "build", "LOBBY_PREVIEW.blend"), compress=True)
-    print(f"LOBBY PREVIEW OK: {len(parts)} parts, {len(hall['lights'])} lights, {len(hall['texts'])} texts")
+    print(
+        f"LOBBY PREVIEW OK: {len(parts)} parts, {len(hall['lights'])} lights, "
+        f"{len(hall['panels'])} panels, {len(hall['texts'])} texts"
+    )
 
 
 if __name__ == "__main__":

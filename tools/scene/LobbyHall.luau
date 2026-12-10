@@ -1,224 +1,281 @@
 -- UNKNOWN Lobby hall (L-06): the facility intake hall with five party lifts.
--- Built with Lune's roblox library by tools/scene/build.luau; Rojo syncs the result to Workspace.LobbyHall.
--- Studs; floor top is Y = 0, lift bays are on the north wall (+Z), the spawn is in the south (-Z).
+-- Built by tools/scene/build.luau; Rojo syncs the result to Workspace.LobbyHall.
+-- Studs. Floor top is Y = 0. Players spawn at -Z facing the lifts (+Z); seen from the spawn, +X is on the left.
 
 local roblox = require("@lune/roblox")
+
+local Kit = require("./Kit")
 
 local Instance = roblox.Instance
 local Vector3 = roblox.Vector3
 local CFrame = roblox.CFrame
 local Color3 = roblox.Color3
 local Enum = roblox.Enum
-local UDim2 = roblox.UDim2
-local Font = roblox.Font
 
 local LobbyHall = {}
 
 LobbyHall.LIFT_NAMES = { "Lift A", "Lift B", "Lift C", "Lift D", "Lift E" }
 LobbyHall.LIFT_X = { 48, 24, 0, -24, -48 }
-LobbyHall.LIFT_Z = 53
+LobbyHall.LIFT_Z = 50
 LobbyHall.CAPACITY = 4
-LobbyHall.SPAWN = Vector3.new(0, 0.1, -34)
+LobbyHall.SPAWN = Vector3.new(0, 0.1, -13)
+
+local HALF_WIDTH = 64
+local SOUTH_Z = -22
+local NORTH_Z = 62
+local WALL_FACE_Z = 44
+local CEILING_Y = 28
+local STRIP_Y = 21
+local CONSOLE_Z = 10
+local TILE = 4
 
 local LIFT_FLOOR = 0.6
-local WALL_FACE_Z = 44
+local CAR = 10
+local CAR_HEIGHT = 10
+local BAY = 12
+local BAY_HEIGHT = 11
+local SIGN = Vector3.new(9, 3.6, 0.3)
+local SIGN_Y = BAY_HEIGHT + 1.2 + SIGN.Y / 2
+-- Matches DISPLAY_SIZE in LiftDisplayController: the counter fills the top half of the sign.
+local COUNTER_SIZE = { 6, 1.8, 0.2 }
 
+local DOOR_HALF = 10
+local DOOR_HEIGHT = 13
+
+local rgb = Color3.fromRGB
+local M = Enum.Material
+
+-- Dark minimal facility: near-black surfaces, white ceiling lines, amber neon on the walls and lifts.
 local STYLE = {
-	Floor = { Enum.Material.Concrete, Color3.fromRGB(44, 46, 50) },
-	Seam = { Enum.Material.SmoothPlastic, Color3.fromRGB(26, 27, 30) },
-	Wall = { Enum.Material.Concrete, Color3.fromRGB(74, 76, 80) },
-	Trim = { Enum.Material.SmoothPlastic, Color3.fromRGB(52, 56, 62) },
-	Steel = { Enum.Material.Metal, Color3.fromRGB(78, 82, 88) },
-	DarkSteel = { Enum.Material.Metal, Color3.fromRGB(32, 34, 38) },
-	Plate = { Enum.Material.DiamondPlate, Color3.fromRGB(86, 90, 94) },
-	Hazard = { Enum.Material.SmoothPlastic, Color3.fromRGB(214, 160, 22) },
-	HazardDark = { Enum.Material.SmoothPlastic, Color3.fromRGB(22, 22, 24) },
-	Ceiling = { Enum.Material.SmoothPlastic, Color3.fromRGB(26, 28, 32) },
-	Screen = { Enum.Material.SmoothPlastic, Color3.fromRGB(8, 12, 16) },
-	Olive = { Enum.Material.SmoothPlastic, Color3.fromRGB(76, 79, 52) },
-	Fluorescent = { Enum.Material.Neon, Color3.fromRGB(214, 232, 255) },
-	Amber = { Enum.Material.Neon, Color3.fromRGB(255, 166, 52) },
-	Alarm = { Enum.Material.Neon, Color3.fromRGB(255, 48, 36) },
-	Holo = { Enum.Material.Neon, Color3.fromRGB(90, 210, 255) },
+	Grout = { M.SmoothPlastic, rgb(12, 12, 14) },
+	Wall = { M.SmoothPlastic, rgb(72, 68, 64) },
+	Panel = { M.SmoothPlastic, rgb(42, 43, 48) },
+	Ceiling = { M.SmoothPlastic, rgb(16, 16, 18) },
+	Steel = { M.SmoothPlastic, rgb(60, 62, 67) },
+	Plate = { M.DiamondPlate, rgb(46, 48, 52) },
+	Graphite = { M.SmoothPlastic, rgb(20, 21, 24) },
+	Screen = { M.SmoothPlastic, rgb(10, 10, 12) },
+	Foliage = { M.Grass, rgb(70, 104, 62) },
+	Accent = { M.Neon, rgb(255, 110, 20) },
+	Light = { M.Neon, rgb(255, 240, 226) },
+	LampGlow = { M.Neon, rgb(255, 186, 120) },
 }
 
 local TEXT = {
-	Amber = Color3.fromRGB(255, 184, 80),
-	Holo = Color3.fromRGB(140, 222, 255),
-	Alarm = Color3.fromRGB(255, 90, 72),
-	Dim = Color3.fromRGB(150, 160, 170),
+	Title = rgb(246, 242, 236),
+	Accent = rgb(255, 170, 60),
+	Alarm = rgb(255, 92, 72),
+	Dim = rgb(150, 150, 156),
+	Silver = rgb(205, 208, 214),
+	Bronze = rgb(214, 136, 80),
 }
 
+local LIGHT = {
+	Ceiling = rgb(255, 240, 224),
+	Accent = rgb(255, 140, 50),
+	Lamp = rgb(255, 196, 140),
+}
+
+local PANEL_FILL = rgb(14, 14, 16)
+
 local HEADING = Enum.Font.GothamBold
+local BODY = Enum.Font.GothamMedium
 local MONO = Enum.Font.RobotoMono
+local LEFT = Enum.TextXAlignment.Left
+local RIGHT = Enum.TextXAlignment.Right
 
-local function part(parent, name, style, size, cframe, shape)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Material = STYLE[style][1]
-	p.Color = STYLE[style][2]
-	if shape then
-		p.Shape = shape
-	end
-	p.Size = size
-	p.CFrame = cframe
-	p.Parent = parent
-	return p
-end
-
-local function block(parent, name, style, size, position)
-	return part(parent, name, style, size, CFrame.new(position))
-end
-
-local function column(parent, name, style, height, diameter, position)
-	return part(
-		parent,
-		name,
-		style,
-		Vector3.new(height, diameter, diameter),
-		CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)),
-		Enum.PartType.Cylinder
-	)
-end
-
-local function ball(parent, name, style, diameter, position)
-	return part(
-		parent,
-		name,
-		style,
-		Vector3.new(diameter, diameter, diameter),
-		CFrame.new(position),
-		Enum.PartType.Ball
-	)
-end
-
-local function invisible(parent, name, size, position)
-	local p = block(parent, name, "Trim", size, position)
-	p.Transparency = 1
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	return p
-end
-
-local function light(parent, className, props)
-	local l = Instance.new(className)
-	for key, value in props do
-		l[key] = value
-	end
-	l.Parent = parent
-	return l
-end
-
-local function model(parent, name)
-	local m = Instance.new("Model")
-	m.Name = name
-	m.Parent = parent
-	return m
-end
-
--- lines: { text, color, top, height, font } with top/height as fractions of the face
-local function sign(target, face, lines)
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Display"
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0
-	for index, line in lines do
-		local label = Instance.new("TextLabel")
-		label.Name = `Line{index}`
-		label.BackgroundTransparency = 1
-		label.Position = UDim2.fromScale(0.04, line[3])
-		label.Size = UDim2.fromScale(0.92, line[4])
-		label.Text = line[1]
-		label.TextColor3 = line[2]
-		label.TextScaled = true
-		label.FontFace = Font.fromEnum(line[5])
-		label.Parent = gui
-	end
-	gui.Parent = target
-	return gui
-end
-
-local function hazardPost(parent, position, height)
-	for i = 0, math.floor(height / 2) - 1 do
-		local style = if i % 2 == 0 then "Hazard" else "HazardDark"
-		block(parent, "HazardPost", style, Vector3.new(1.2, 2, 0.6), position + Vector3.new(0, 1 + i * 2, 0))
-	end
-end
-
-local function crate(parent, position, yaw)
-	local cf = CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
-	part(parent, "Crate", "Olive", Vector3.new(4.4, 2.8, 3), cf * CFrame.new(0, 1.4, 0))
-	part(parent, "CrateLid", "Olive", Vector3.new(4.6, 0.3, 3.2), cf * CFrame.new(0, 2.95, 0))
-	for _, x in { -1.4, 1.4 } do
-		part(parent, "CrateBand", "DarkSteel", Vector3.new(0.2, 2.9, 3.1), cf * CFrame.new(x, 1.45, 0))
-	end
-end
+local block, part = Kit.block, Kit.part
 
 local function bench(parent, position, yaw)
 	local cf = CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
-	part(parent, "BenchSeat", "Steel", Vector3.new(8, 0.5, 2.2), cf * CFrame.new(0, 1.9, 0))
+	part(parent, "BenchSeat", STYLE.Steel, Vector3.new(8, 0.5, 2.2), cf * CFrame.new(0, 1.9, 0))
 	for _, x in { -3.2, 3.2 } do
-		part(parent, "BenchLeg", "DarkSteel", Vector3.new(0.5, 1.65, 1.8), cf * CFrame.new(x, 0.83, 0))
+		part(parent, "BenchLeg", STYLE.Graphite, Vector3.new(0.5, 1.65, 1.8), cf * CFrame.new(x, 0.83, 0))
 	end
 end
 
-local function buildArchitecture(root)
-	local m = model(root, "Architecture")
-	block(m, "Floor", "Floor", Vector3.new(128, 1, 106), Vector3.new(0, -0.5, 9))
-	block(m, "Ceiling", "Ceiling", Vector3.new(132, 1, 110), Vector3.new(0, 28.5, 9))
-	block(m, "SouthWall", "Wall", Vector3.new(132, 30, 2), Vector3.new(0, 14, -45))
-	block(m, "NorthWall", "Wall", Vector3.new(132, 30, 2), Vector3.new(0, 14, 63))
-	block(m, "WestWall", "Wall", Vector3.new(2, 30, 108), Vector3.new(-65, 14, 9))
-	block(m, "EastWall", "Wall", Vector3.new(2, 30, 108), Vector3.new(65, 14, 9))
-	block(m, "Lintel", "Wall", Vector3.new(128, 10, 18), Vector3.new(0, 23, 53))
-	for _, piece in { { -60.5, 7 }, { -36, 6 }, { -12, 6 }, { 12, 6 }, { 36, 6 }, { 60.5, 7 } } do
-		block(m, "BayPillar", "Wall", Vector3.new(piece[2], 18, 18), Vector3.new(piece[1], 9, 53))
+local function lamp(parent, position)
+	block(parent, "LampBase", STYLE.Graphite, Vector3.new(1.4, 0.4, 1.4), position + Vector3.new(0, 0.2, 0))
+	Kit.column(parent, "LampPost", STYLE.Graphite, 6.6, 0.4, position + Vector3.new(0, 3.5, 0))
+	block(parent, "LampCap", STYLE.Graphite, Vector3.new(1.4, 0.3, 1.4), position + Vector3.new(0, 7.95, 0))
+	local glass =
+		block(parent, "LampGlass", STYLE.LampGlow, Vector3.new(0.8, 1, 0.8), position + Vector3.new(0, 7.3, 0))
+	Kit.light(glass, "PointLight", { Color = LIGHT.Lamp, Range = 14, Brightness = 1.2, Shadows = false })
+end
+
+local function planter(parent, position)
+	block(parent, "Planter", STYLE.Panel, Vector3.new(3, 2.4, 3), position + Vector3.new(0, 1.2, 0))
+	block(parent, "PlanterRim", STYLE.Graphite, Vector3.new(3.2, 0.2, 3.2), position + Vector3.new(0, 2.5, 0))
+	for _, b in { { 0, 3.9, 0, 3.2 }, { -0.8, 3.4, 0.5, 2.3 }, { 0.8, 3.6, -0.5, 2.5 }, { 0.1, 5, 0.2, 2 } } do
+		Kit.ball(parent, "Foliage", STYLE.Foliage, b[4], position + Vector3.new(b[1], b[2], b[3]))
+	end
+end
+
+-- Dark display panel with an amber border inside a SurfaceGui (box in face fractions).
+local function framedPanel(gui, box, corner)
+	return Kit.panel(gui, box, { fill = PANEL_FILL, stroke = TEXT.Accent, thickness = 3, corner = corner })
+end
+
+-- Standing screen turned by yaw; its Front face carries the SurfaceGui. Returns the screen part.
+local function standingScreen(parent, position, yaw, size)
+	local cf = CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
+	local frame = Vector3.new(size.X + 0.6, size.Y + 0.6, 0.5)
+	part(parent, "ScreenFrame", STYLE.Graphite, frame, cf * CFrame.new(0, 0, 0.4))
+	local glow = Vector3.new(size.X, 0.15, 0.15)
+	part(parent, "ScreenGlow", STYLE.Accent, glow, cf * CFrame.new(0, -size.Y / 2 - 0.45, 0.1))
+	local legHeight = position.Y - size.Y / 2 - 0.3
+	for _, x in { -size.X / 2 + 2, size.X / 2 - 2 } do
+		local leg = cf * CFrame.new(x, -position.Y + legHeight / 2, 0.4)
+		part(parent, "ScreenLeg", STYLE.Graphite, Vector3.new(0.5, legHeight, 0.5), leg)
+	end
+	return part(parent, "Screen", STYLE.Screen, Vector3.new(size.X, size.Y, 0.3), cf)
+end
+
+local function buildFloor(m)
+	local depth = NORTH_Z - SOUTH_Z
+	local midZ = (NORTH_Z + SOUTH_Z) / 2
+	block(m, "Floor", STYLE.Grout, Vector3.new(HALF_WIDTH * 2, 1, depth), Vector3.new(0, -0.54, midZ))
+	for ix = 0, HALF_WIDTH * 2 / TILE - 1 do
+		for iz = 0, depth / TILE - 1 do
+			local shade = 36 + (ix * 7 + iz * 13) % 4 * 2
+			local style = { M.SmoothPlastic, rgb(shade, shade, shade + 3) }
+			local position = Vector3.new(-HALF_WIDTH + TILE * (ix + 0.5), -0.05, SOUTH_Z + TILE * (iz + 0.5))
+			block(m, "Tile", style, Vector3.new(TILE - 0.1, 0.1, TILE - 0.1), position)
+		end
+	end
+end
+
+-- Ceiling panels over the open hall; the lintel hides the ceiling above the lift bays. The ceiling gets only
+-- Ambient light, so a mid-grey albedo reads as dark grey with black seams.
+local function buildCeiling(m)
+	local rows = math.ceil((WALL_FACE_Z - SOUTH_Z) / TILE)
+	for ix = 0, HALF_WIDTH * 2 / TILE - 1 do
+		for iz = 0, rows - 1 do
+			local shade = 104 + (ix * 7 + iz * 13) % 4 * 4
+			local style = { M.SmoothPlastic, rgb(shade, shade, shade + 4) }
+			local x, z = -HALF_WIDTH + TILE * (ix + 0.5), SOUTH_Z + TILE * (iz + 0.5)
+			block(
+				m,
+				"CeilingPanel",
+				style,
+				Vector3.new(TILE - 0.1, 0.1, TILE - 0.1),
+				Vector3.new(x, CEILING_Y - 0.05, z)
+			)
+		end
+	end
+end
+
+-- Wall pieces between the lift openings and at both ends: { centre x, width }.
+local function bayPillars()
+	local edges = { HALF_WIDTH }
+	for _, x in LobbyHall.LIFT_X do
+		table.insert(edges, x + BAY / 2)
+		table.insert(edges, x - BAY / 2)
+	end
+	table.insert(edges, -HALF_WIDTH)
+	local pillars = {}
+	for i = 1, #edges, 2 do
+		table.insert(pillars, { (edges[i] + edges[i + 1]) / 2, edges[i] - edges[i + 1] })
+	end
+	return pillars
+end
+
+local function buildShell(m)
+	local depth = NORTH_Z - SOUTH_Z
+	local midZ = (NORTH_Z + SOUTH_Z) / 2
+	local height = CEILING_Y + 2
+	local span = HALF_WIDTH * 2 + 4
+	block(m, "Ceiling", STYLE.Ceiling, Vector3.new(span, 1, depth + 4), Vector3.new(0, CEILING_Y + 0.5, midZ))
+	block(m, "SouthWall", STYLE.Wall, Vector3.new(span, height, 2), Vector3.new(0, CEILING_Y / 2, SOUTH_Z - 1))
+	block(m, "NorthWall", STYLE.Wall, Vector3.new(span, height, 2), Vector3.new(0, CEILING_Y / 2, NORTH_Z + 1))
+	for _, side in { -1, 1 } do
+		local x = side * (HALF_WIDTH + 1)
+		block(m, "SideWall", STYLE.Wall, Vector3.new(2, height, depth + 4), Vector3.new(x, CEILING_Y / 2, midZ))
 	end
 
-	for x = -56, 56, 8 do
-		block(m, "FloorSeam", "Seam", Vector3.new(0.15, 0.02, 106), Vector3.new(x, 0.01, 9))
-	end
-	for z = -40, 60, 8 do
-		block(m, "FloorSeam", "Seam", Vector3.new(128, 0.02, 0.15), Vector3.new(0, 0.01, z))
+	local bayDepth = NORTH_Z - WALL_FACE_Z
+	local bayZ = (NORTH_Z + WALL_FACE_Z) / 2
+	local lintel = Vector3.new(HALF_WIDTH * 2, CEILING_Y - BAY_HEIGHT, bayDepth)
+	block(m, "Lintel", STYLE.Wall, lintel, Vector3.new(0, (CEILING_Y + BAY_HEIGHT) / 2, bayZ))
+	for _, pillar in bayPillars() do
+		local size = Vector3.new(pillar[2], BAY_HEIGHT, bayDepth)
+		block(m, "BayPillar", STYLE.Wall, size, Vector3.new(pillar[1], BAY_HEIGHT / 2, bayZ))
 	end
 
-	for _, z in { -36, -6, 26 } do
-		block(m, "CeilingBeam", "Steel", Vector3.new(128, 1.4, 1.6), Vector3.new(0, 27.3, z))
-	end
-	for _, x in { -36, 0, 36 } do
-		for _, z in { -24, 12 } do
-			block(m, "LightHousing", "DarkSteel", Vector3.new(15, 0.6, 4), Vector3.new(x, 27.7, z))
-			local panel = block(m, "LightPanel", "Fluorescent", Vector3.new(14, 0.2, 3), Vector3.new(x, 27.3, z))
-			light(panel, "SurfaceLight", {
+	-- Recessed rectangular light panels in rows across the hall, each two ceiling tiles wide in a dark bezel.
+	for _, z in { -12, 0, 12, 24, 36 } do
+		for _, x in { -36, -12, 12, 36 } do
+			block(m, "LightBezel", STYLE.Graphite, Vector3.new(8.8, 0.12, 2.4), Vector3.new(x, CEILING_Y - 0.16, z))
+			local panel =
+				block(m, "LightPanel", STYLE.Light, Vector3.new(8, 0.06, 1.6), Vector3.new(x, CEILING_Y - 0.24, z))
+			Kit.light(panel, "SurfaceLight", {
 				Face = Enum.NormalId.Bottom,
-				Color = Color3.fromRGB(215, 230, 255),
-				Brightness = 1.6,
-				Range = 48,
-				Angle = 110,
-				Shadows = true,
+				Color = LIGHT.Ceiling,
+				Brightness = 1.1,
+				Range = 36,
+				Angle = 120,
+				Shadows = math.abs(x) == 12 and (z == 0 or z == 12),
 			})
 		end
 	end
 
-	for _, x in { -62.5, 62.5 } do
-		for _, z in { -18, 30 } do
-			block(m, "WallPillar", "Trim", Vector3.new(3, 28, 3), Vector3.new(x, 14, z))
-			ball(m, "Beacon", "Alarm", 0.8, Vector3.new(x - math.sign(x) * 1.7, 20, z))
-		end
-	end
+	local headerPosition = Vector3.new(0, SIGN_Y + SIGN.Y / 2 + 1.9, WALL_FACE_Z - 0.1)
+	local header = block(m, "LiftHeader", STYLE.Screen, Vector3.new(26, 2.2, 0.2), headerPosition)
+	local gui = Kit.surface(header, Enum.NormalId.Front)
+	Kit.label(gui, "///     DESCENT LIFTS     ///", TEXT.Title, { 0, 0.04, 1, 0.56 }, HEADING)
+	Kit.panel(gui, { 0.3, 0.68, 0.4, 0.04 }, { fill = TEXT.Accent })
+	Kit.label(gui, "STEP IN TO FORM A PARTY", TEXT.Dim, { 0, 0.78, 1, 0.18 }, BODY)
 
-	local header = block(m, "LiftHeader", "Screen", Vector3.new(44, 3.4, 0.3), Vector3.new(0, 25.4, 43.85))
-	sign(header, Enum.NormalId.Front, {
-		{ "DESCENT LIFTS", TEXT.Amber, 0.06, 0.6, HEADING },
-		{ "SECTOR B1  ·  AUTHORISED RESPONSE TEAMS ONLY", TEXT.Dim, 0.68, 0.26, MONO },
-	})
+	local width = HALF_WIDTH * 2
+	block(m, "LightBox", STYLE.Graphite, Vector3.new(width, 1, 0.5), Vector3.new(0, STRIP_Y, WALL_FACE_Z - 0.25))
+	block(
+		m,
+		"WallStrip",
+		STYLE.Accent,
+		Vector3.new(width - 1.2, 0.35, 0.12),
+		Vector3.new(0, STRIP_Y, WALL_FACE_Z - 0.56)
+	)
+end
+
+local function buildSideWall(m, side)
+	local inner = side * HALF_WIDTH
+	local intoRoom = if side > 0 then Enum.NormalId.Left else Enum.NormalId.Right
+	local length = WALL_FACE_Z - SOUTH_Z
+	local midZ = (WALL_FACE_Z + SOUTH_Z) / 2
+
+	block(m, "Baseboard", STYLE.Graphite, Vector3.new(0.3, 0.8, length), Vector3.new(inner - side * 0.15, 0.4, midZ))
+	block(m, "FloorGlow", STYLE.Accent, Vector3.new(0.12, 0.15, length), Vector3.new(inner - side * 0.15, 0.875, midZ))
+	block(m, "LightBox", STYLE.Graphite, Vector3.new(0.5, 1, length), Vector3.new(inner - side * 0.25, STRIP_Y, midZ))
+	local segments = 3
+	local span = length / segments
+	for i = 0, segments - 1 do
+		local position = Vector3.new(inner - side * 0.56, STRIP_Y, SOUTH_Z + span * (i + 0.5))
+		local strip = block(m, "WallStrip", STYLE.Accent, Vector3.new(0.12, 0.35, span), position)
+		Kit.light(strip, "SurfaceLight", {
+			Face = intoRoom,
+			Color = LIGHT.Accent,
+			Brightness = 1.2,
+			Range = 16,
+			Angle = 150,
+			Shadows = false,
+		})
+	end
+end
+
+-- Amber strip and baseboard either side of the intake door, meeting the side-wall strips at the corners.
+local function buildSouthWall(m)
+	local from, to = DOOR_HALF + 1.6, HALF_WIDTH
+	for _, side in { -1, 1 } do
+		local function run(name, style, inset, height, thickness, y, offset)
+			local length = to - from - inset
+			local position = Vector3.new(side * (from + length / 2), y, SOUTH_Z + offset)
+			block(m, name, style, Vector3.new(length, height, thickness), position)
+		end
+		run("Baseboard", STYLE.Graphite, 0, 0.8, 0.3, 0.4, 0.15)
+		run("FloorGlow", STYLE.Accent, 0, 0.15, 0.12, 0.875, 0.15)
+		run("LightBox", STYLE.Graphite, 0.5, 1, 0.5, STRIP_Y, 0.25)
+		run("WallStrip", STYLE.Accent, 0.6, 0.35, 0.12, STRIP_Y, 0.56)
+	end
 end
 
 local function buildLift(root, index)
@@ -226,230 +283,237 @@ local function buildLift(root, index)
 	local lift = Instance.new("Model")
 	lift.Name = name
 
-	block(lift, "ShaftGap", "Seam", Vector3.new(16.4, 0.05, 16.4), Vector3.new(x, 0.03, z))
-	block(lift, "Platform", "Plate", Vector3.new(14, LIFT_FLOOR, 14), Vector3.new(x, LIFT_FLOOR / 2, z))
-	for _, dx in { -6.6, 6.6 } do
-		for _, dz in { -6.6, 6.6 } do
-			block(lift, "Post", "Steel", Vector3.new(0.8, 16, 0.8), Vector3.new(x + dx, LIFT_FLOOR + 8, z + dz))
+	local half = CAR / 2
+	local post = half - 0.4
+	local wallHeight = CAR_HEIGHT - 0.8
+	local wallY = LIFT_FLOOR + 0.2 + wallHeight / 2
+
+	block(lift, "ShaftGap", STYLE.Grout, Vector3.new(CAR + 1, 0.05, CAR + 1), Vector3.new(x, 0.03, z))
+	block(lift, "Platform", STYLE.Plate, Vector3.new(CAR, LIFT_FLOOR, CAR), Vector3.new(x, LIFT_FLOOR / 2, z))
+	local glowSize = Vector3.new(CAR - 2, 0.04, CAR - 2)
+	local glow = block(lift, "FloorGlow", STYLE.Accent, glowSize, Vector3.new(x, LIFT_FLOOR + 0.02, z))
+	glow.Transparency = 0.72
+	for _, dx in { -post, post } do
+		for _, dz in { -post, post } do
+			local position = Vector3.new(x + dx, LIFT_FLOOR + CAR_HEIGHT / 2, z + dz)
+			block(lift, "Post", STYLE.Graphite, Vector3.new(0.8, CAR_HEIGHT, 0.8), position)
 		end
 	end
-	for _, dz in { -6.6, 6.6 } do
-		block(lift, "Beam", "Steel", Vector3.new(14, 0.8, 0.8), Vector3.new(x, LIFT_FLOOR + 16.4, z + dz))
+	local beamY = LIFT_FLOOR + CAR_HEIGHT + 0.4
+	for _, dz in { -post, post } do
+		block(lift, "Beam", STYLE.Graphite, Vector3.new(CAR, 0.8, 0.8), Vector3.new(x, beamY, z + dz))
 	end
-	for _, dx in { -6.6, 6.6 } do
-		block(lift, "Beam", "Steel", Vector3.new(0.8, 0.8, 14), Vector3.new(x + dx, LIFT_FLOOR + 16.4, z))
+	for _, dx in { -post, post } do
+		block(lift, "Beam", STYLE.Graphite, Vector3.new(0.8, 0.8, CAR), Vector3.new(x + dx, beamY, z))
+		block(lift, "SidePanel", STYLE.Panel, Vector3.new(0.3, wallHeight, CAR - 1.6), Vector3.new(x + dx, wallY, z))
 	end
-	for i = 1, 7 do
-		local t = -6.6 + 13.2 * i / 8
-		local bar = Vector3.new(0.2, 15.2, 0.2)
-		block(lift, "Bar", "DarkSteel", bar, Vector3.new(x + t, LIFT_FLOOR + 7.8, z + 6.6))
-		block(lift, "Bar", "DarkSteel", bar, Vector3.new(x - 6.6, LIFT_FLOOR + 7.8, z + t))
-		block(lift, "Bar", "DarkSteel", bar, Vector3.new(x + 6.6, LIFT_FLOOR + 7.8, z + t))
+	block(
+		lift,
+		"BackPanel",
+		STYLE.Panel,
+		Vector3.new(CAR - 0.8, wallHeight, 0.3),
+		Vector3.new(x, wallY, z + half - 0.1)
+	)
+	for _, dx in { -0.22 * CAR, 0.22 * CAR } do
+		local position = Vector3.new(x + dx, wallY, z + half - 0.3)
+		block(lift, "BackStrip", STYLE.Accent, Vector3.new(0.3, wallHeight - 2.2, 0.1), position)
 	end
-	block(lift, "KickPlate", "Hazard", Vector3.new(13.2, 0.8, 0.3), Vector3.new(x, LIFT_FLOOR + 0.4, z + 6.6))
-	for _, dx in { -6.6, 6.6 } do
-		block(lift, "KickPlate", "Hazard", Vector3.new(0.3, 0.8, 13.2), Vector3.new(x + dx, LIFT_FLOOR + 0.4, z))
+	local kickY = LIFT_FLOOR + 0.1
+	block(lift, "KickPlate", STYLE.Accent, Vector3.new(CAR - 1.6, 0.2, 0.2), Vector3.new(x, kickY, z + post))
+	for _, dx in { -(half - 0.65), half - 0.65 } do
+		block(lift, "KickPlate", STYLE.Accent, Vector3.new(0.2, 0.2, CAR - 1.6), Vector3.new(x + dx, kickY, z))
 	end
-	local lamp = block(lift, "CarLight", "Fluorescent", Vector3.new(8, 0.3, 1.2), Vector3.new(x, LIFT_FLOOR + 15.8, z))
-	light(lamp, "PointLight", { Color = Color3.fromRGB(205, 225, 255), Range = 20, Brightness = 1.6, Shadows = false })
+	local lightY = LIFT_FLOOR + CAR_HEIGHT - 0.2
+	block(lift, "CarLight", STYLE.Light, Vector3.new(0.55 * CAR, 0.3, 1.2), Vector3.new(x, lightY, z))
+	local glowPosition = Vector3.new(x, LIFT_FLOOR + 0.6 * CAR_HEIGHT, z - 1)
+	local carGlow = Kit.invisible(lift, "CarGlow", Vector3.new(0.4, 0.4, 0.4), glowPosition)
+	Kit.light(carGlow, "PointLight", { Color = LIGHT.Accent, Range = CAR + 2, Brightness = 2, Shadows = false })
 
-	for _, dx in { -9.6, 9.6 } do
-		hazardPost(lift, Vector3.new(x + dx, 0, WALL_FACE_Z - 0.3), 18)
+	local face = WALL_FACE_Z - 0.2
+	local edge = BAY / 2 - 0.3
+	local frameHeight, trimHeight = BAY_HEIGHT - 0.3, BAY_HEIGHT - 0.6
+	for _, dx in { -edge, edge } do
+		local framePosition = Vector3.new(x + dx, frameHeight / 2, face)
+		block(lift, "BayFrame", STYLE.Graphite, Vector3.new(0.6, frameHeight, 0.4), framePosition)
+		local trimPosition = Vector3.new(x + dx, trimHeight / 2, face - 0.25)
+		block(lift, "BayTrim", STYLE.Accent, Vector3.new(0.2, trimHeight, 0.1), trimPosition)
 	end
-	block(lift, "BayHeader", "Hazard", Vector3.new(20.4, 1.2, 0.6), Vector3.new(x, 18.6, WALL_FACE_Z - 0.3))
-	block(lift, "Threshold", "Amber", Vector3.new(18, 0.08, 0.8), Vector3.new(x, 0.04, WALL_FACE_Z + 0.8))
-	block(lift, "BoardingLine", "Hazard", Vector3.new(16, 0.04, 0.5), Vector3.new(x, 0.02, 34.25))
-	for _, dx in { -7.75, 7.75 } do
-		block(lift, "BoardingLine", "Hazard", Vector3.new(0.5, 0.04, 9.5), Vector3.new(x + dx, 0.02, 39))
-	end
+	block(lift, "BayFrame", STYLE.Graphite, Vector3.new(BAY, 0.6, 0.4), Vector3.new(x, frameHeight, face))
+	block(lift, "BayTrim", STYLE.Accent, Vector3.new(BAY - 0.4, 0.2, 0.1), Vector3.new(x, frameHeight, face - 0.25))
+	local threshold = Vector3.new(x, 0.03, WALL_FACE_Z + 0.4)
+	block(lift, "Threshold", STYLE.Accent, Vector3.new(BAY - 0.6, 0.06, 0.3), threshold)
+	-- Amber light pooling on the hall floor in front of the opening.
+	local pad = block(lift, "BayPad", STYLE.Accent, Vector3.new(BAY, 0.03, 7), Vector3.new(x, 0.02, WALL_FACE_Z - 3.6))
+	pad.Transparency = 0.5
+	local bayGlow = Kit.invisible(lift, "BayGlow", Vector3.new(0.4, 0.4, 0.4), Vector3.new(x, 2.5, WALL_FACE_Z - 2))
+	Kit.light(bayGlow, "PointLight", { Color = LIGHT.Accent, Range = 16, Brightness = 3, Shadows = false })
 
-	local panel = block(lift, "SignPanel", "Screen", Vector3.new(14, 3, 0.3), Vector3.new(x, 21.2, WALL_FACE_Z - 0.15))
-	sign(panel, Enum.NormalId.Front, {
-		{ string.upper(name), TEXT.Amber, 0.06, 0.58, HEADING },
-		{ `SHAFT 0{index}  ·  {LobbyHall.CAPACITY} OPERATIVES`, TEXT.Dim, 0.66, 0.28, MONO },
-	})
+	-- The top half stays empty for the client counter (Counter part); the name sits below it.
+	local panel = block(lift, "SignPanel", STYLE.Screen, SIGN, Vector3.new(x, SIGN_Y, face))
+	local gui = Kit.surface(panel, Enum.NormalId.Front)
+	framedPanel(gui, { 0.01, 0.02, 0.98, 0.96 }, 14)
+	Kit.panel(gui, { 0.42, 0.55, 0.16, 0.015 }, { fill = TEXT.Accent })
+	Kit.label(gui, string.upper(name), TEXT.Title, { 0.05, 0.62, 0.9, 0.26 }, HEADING)
 
-	invisible(lift, "Zone", Vector3.new(12, 10, 12), Vector3.new(x, LIFT_FLOOR + 5, z))
-	invisible(lift, "Exit", Vector3.new(4, 1, 4), Vector3.new(x, 0.5, 30))
+	local counterY = SIGN_Y + SIGN.Y / 4
+	Kit.invisible(lift, "Counter", Vector3.new(1, 1, 1), Vector3.new(x, counterY, WALL_FACE_Z - 0.8))
+	Kit.invisible(lift, "Zone", Vector3.new(CAR - 2, 10, CAR - 2), Vector3.new(x, LIFT_FLOOR + 5, z))
+	Kit.invisible(lift, "Exit", Vector3.new(4, 1, 4), Vector3.new(x, 0.5, WALL_FACE_Z - 14))
 	lift:SetAttribute("Capacity", LobbyHall.CAPACITY)
 	lift:AddTag("PartyLift")
 	lift.Parent = root
 end
 
 local function buildConsole(root)
-	local m = model(root, "BriefingConsole")
-	local cx, cz = 0, -4
-	column(m, "DaisGlow", "Holo", 0.1, 27, Vector3.new(cx, 0.05, cz))
-	column(m, "Dais", "DarkSteel", 0.8, 26, Vector3.new(cx, 0.4, cz))
-	column(m, "Pedestal", "Steel", 3.2, 5, Vector3.new(cx, 2.4, cz))
-	column(m, "Table", "Trim", 0.5, 14, Vector3.new(cx, 4.25, cz))
-	local disk = column(m, "HoloDisk", "Holo", 0.1, 11, Vector3.new(cx, 4.55, cz))
-	disk.Transparency = 0.4
+	local m = Kit.model(root, "BriefingConsole")
+	local cx, cz = 0, CONSOLE_Z
+	local top = 3
+	Kit.column(m, "DaisGlow", STYLE.Accent, 0.06, 16.6, Vector3.new(cx, 0.03, cz))
+	Kit.column(m, "Dais", STYLE.Graphite, 0.4, 16, Vector3.new(cx, 0.2, cz))
+	Kit.column(m, "Pedestal", STYLE.Panel, top - 0.8, 3, Vector3.new(cx, (top + 0.4) / 2 - 0.2, cz))
+	Kit.column(m, "Table", STYLE.Graphite, 0.4, 9, Vector3.new(cx, top - 0.2, cz))
+	local disk = Kit.column(m, "HoloDisk", STYLE.Accent, 0.06, 7.5, Vector3.new(cx, top + 0.03, cz))
+	disk.Transparency = 0.8
 
-	for _, b in
-		{
-			{ 0, 5.8, 0, 5, 0.25, 3 },
-			{ -3.2, 5.8, 2.6, 2.4, 0.25, 2.2 },
-			{ 3.2, 5.8, 2.6, 2.4, 0.25, 2.2 },
-			{ 0, 6.7, -0.4, 0.5, 1.6, 0.5 },
-			{ 0, 7.6, 1, 4, 0.25, 3.4 },
-			{ -2.4, 7.6, 3.6, 1.6, 0.25, 1.6 },
-		}
-	do
-		local p = block(m, "HoloMap", "Holo", Vector3.new(b[4], b[5], b[6]), Vector3.new(cx + b[1], b[2], cz + b[3]))
-		p.Transparency = 0.55
-		p.CastShadow = false
-	end
-	ball(m, "SignalMarker", "Alarm", 0.6, Vector3.new(cx + 1.4, 7.9, cz + 1.6))
-	local glow = invisible(m, "HoloLight", Vector3.new(0.4, 0.4, 0.4), Vector3.new(cx, 7, cz))
-	light(glow, "PointLight", { Color = Color3.fromRGB(90, 200, 255), Range = 18, Brightness = 1.6, Shadows = false })
-
-	local radio = model(m, "Radio")
-	block(radio, "Body", "Olive", Vector3.new(1.8, 1.1, 1.2), Vector3.new(cx + 5, 5.05, cz + 1))
-	block(radio, "Face", "DarkSteel", Vector3.new(1.6, 0.8, 0.1), Vector3.new(cx + 5, 5.1, cz + 0.36))
-	block(radio, "Indicator", "Alarm", Vector3.new(0.12, 0.12, 0.05), Vector3.new(cx + 5.6, 5.4, cz + 0.3))
-	part(
-		radio,
-		"Antenna",
-		"Steel",
-		Vector3.new(3.2, 0.06, 0.06),
-		CFrame.new(cx + 5.7, 7.1, cz + 1.2) * CFrame.Angles(0, 0, math.rad(80)),
-		Enum.PartType.Cylinder
-	)
+	local radio = Kit.model(m, "Radio")
+	block(radio, "Body", STYLE.Steel, Vector3.new(1.8, 1.1, 1.2), Vector3.new(cx + 2.6, top + 0.55, cz + 1))
+	block(radio, "Face", STYLE.Screen, Vector3.new(1.6, 0.8, 0.1), Vector3.new(cx + 2.6, top + 0.6, cz + 0.36))
+	block(radio, "Indicator", STYLE.Accent, Vector3.new(0.12, 0.12, 0.05), Vector3.new(cx + 3.2, top + 0.9, cz + 0.3))
+	local antenna = CFrame.new(cx + 3.3, top + 2.6, cz + 1.2) * CFrame.Angles(0, 0, math.rad(80))
+	part(radio, "Antenna", STYLE.Steel, Vector3.new(3.2, 0.06, 0.06), antenna, Enum.PartType.Cylinder)
 	radio:AddTag("SignalSource")
 
-	bench(m, Vector3.new(-20, 0, cz), 90)
-	bench(m, Vector3.new(20, 0, cz), 90)
-	bench(m, Vector3.new(-12, 0, -22), 0)
-	bench(m, Vector3.new(12, 0, -22), 0)
-	block(m, "GuideLine", "Holo", Vector3.new(0.4, 0.04, 10), Vector3.new(0, 0.02, -22.5))
+	bench(m, Vector3.new(-15, 0, cz), 90)
+	bench(m, Vector3.new(15, 0, cz), 90)
+	for _, x in { -13, 13 } do
+		for _, z in { cz - 12, cz + 12 } do
+			lamp(m, Vector3.new(x, 0, z))
+		end
+	end
 end
 
 local function buildArchive(root)
-	local m = model(root, "EvidenceArchive")
-	block(m, "Backing", "DarkSteel", Vector3.new(0.6, 16, 22), Vector3.new(-63.7, 9, 4))
-	local screen = block(m, "Screen", "Screen", Vector3.new(0.4, 8, 14), Vector3.new(-63.2, 11, 4))
-	sign(screen, Enum.NormalId.Right, {
-		{ "EVIDENCE ARCHIVE", TEXT.Holo, 0.08, 0.2, HEADING },
-		{ "ACCESS RESTRICTED", TEXT.Alarm, 0.36, 0.13, MONO },
-		{ "Recovered evidence is filed here after each mission.", TEXT.Dim, 0.62, 0.1, MONO },
-	})
-	light(screen, "SurfaceLight", {
-		Face = Enum.NormalId.Right,
-		Color = Color3.fromRGB(110, 200, 255),
-		Brightness = 0.8,
-		Range = 14,
-		Angle = 120,
-		Shadows = false,
-	})
-	block(m, "Desk", "DarkSteel", Vector3.new(3, 3.4, 9), Vector3.new(-61, 1.7, 4))
-	block(m, "Keyboard", "Steel", Vector3.new(1.4, 0.15, 3), Vector3.new(-60.6, 3.48, 4))
-	for _, z in { -14, -11.2, -8.4, 16.4, 19.2, 22 } do
-		block(m, "Cabinet", "Trim", Vector3.new(2.6, 6, 2.6), Vector3.new(-62.4, 3, z))
-		block(m, "CabinetHandle", "Steel", Vector3.new(0.15, 0.25, 1.2), Vector3.new(-61.05, 4.6, z))
+	local m = Kit.model(root, "EvidenceArchive")
+	local position = Vector3.new(-(HALF_WIDTH - 4.5), 8, 24)
+	local screen = standingScreen(m, position, -70, Vector3.new(14, 8, 0))
+	local gui = Kit.surface(screen, Enum.NormalId.Front)
+	framedPanel(gui, { 0.01, 0.02, 0.98, 0.96 }, 14)
+	Kit.label(gui, "EVIDENCE ARCHIVE", TEXT.Title, { 0.05, 0.06, 0.9, 0.13 }, HEADING)
+	Kit.label(gui, "RECOVERED FILES   0 / 12", TEXT.Dim, { 0.05, 0.21, 0.9, 0.07 }, MONO)
+	for row = 0, 1 do
+		for column = 0, 5 do
+			local box = { 0.06 + column * 0.148, 0.33 + row * 0.27, 0.12, 0.22 }
+			Kit.panel(gui, box, { fill = rgb(28, 25, 22), corner = 8 })
+			Kit.label(gui, "?", rgb(120, 98, 72), { box[1], box[2] + 0.05, box[3], 0.12 }, HEADING)
+		end
 	end
+	Kit.label(
+		gui,
+		"ACCESS RESTRICTED  ·  COMPLETE A MISSION TO FILE EVIDENCE",
+		TEXT.Alarm,
+		{ 0.05, 0.88, 0.9, 0.06 },
+		MONO
+	)
 end
 
 local function buildLeaderboard(root)
-	local m = model(root, "Leaderboard")
-	block(m, "Backing", "DarkSteel", Vector3.new(0.6, 16, 30), Vector3.new(63.7, 10, 4))
-	local screen = block(m, "Screen", "Screen", Vector3.new(0.4, 12, 26), Vector3.new(63.2, 10.5, 4))
-	sign(screen, Enum.NormalId.Left, {
-		{ "TOP OPERATIVES", TEXT.Amber, 0.06, 0.16, HEADING },
-		{ "RANK    CALLSIGN                ESCAPES", TEXT.Dim, 0.28, 0.07, MONO },
-		{ "— AWAITING DATA LINK —", TEXT.Holo, 0.52, 0.09, MONO },
-	})
-	light(screen, "SurfaceLight", {
-		Face = Enum.NormalId.Left,
-		Color = Color3.fromRGB(255, 190, 120),
-		Brightness = 0.7,
-		Range = 14,
-		Angle = 120,
-		Shadows = false,
-	})
+	local m = Kit.model(root, "Leaderboard")
+	local position = Vector3.new(HALF_WIDTH - 4.5, 8, 16)
+	local screen = standingScreen(m, position, 70, Vector3.new(15, 8.5, 0))
+	local gui = Kit.surface(screen, Enum.NormalId.Front)
+	framedPanel(gui, { 0.01, 0.02, 0.98, 0.96 }, 14)
+	Kit.label(gui, "TOP OPERATIVES", TEXT.Accent, { 0.05, 0.05, 0.9, 0.11 }, HEADING)
+	Kit.panel(gui, { 0.42, 0.175, 0.16, 0.008 }, { fill = TEXT.Accent })
+	Kit.label(gui, "#", TEXT.Dim, { 0.06, 0.21, 0.06, 0.05 }, MONO)
+	Kit.label(gui, "CALLSIGN", TEXT.Dim, { 0.16, 0.21, 0.5, 0.05 }, MONO, LEFT)
+	Kit.label(gui, "ESCAPES", TEXT.Dim, { 0.7, 0.21, 0.24, 0.05 }, MONO, RIGHT)
+	local rankColor = { TEXT.Accent, TEXT.Silver, TEXT.Bronze }
+	for i = 1, 8 do
+		local y = 0.28 + (i - 1) * 0.075
+		if i % 2 == 1 then
+			Kit.panel(gui, { 0.04, y, 0.92, 0.066 }, { fill = rgb(30, 25, 20), corner = 8 })
+		end
+		Kit.label(gui, tostring(i), rankColor[i] or TEXT.Dim, { 0.06, y + 0.012, 0.06, 0.044 }, HEADING)
+		Kit.label(gui, "— — —", TEXT.Dim, { 0.16, y + 0.012, 0.5, 0.044 }, MONO, LEFT)
+		Kit.label(gui, "—", TEXT.Dim, { 0.7, y + 0.012, 0.24, 0.044 }, MONO, RIGHT)
+	end
+	Kit.label(gui, "AWAITING DATA LINK", TEXT.Accent, { 0.05, 0.9, 0.9, 0.055 }, MONO)
 end
 
+-- Supply desk against the right-hand wall by the spawn; the wall screen above it faces the room (+X).
 local function buildRequisitions(root)
-	local m = model(root, "Requisitions")
-	block(m, "RoomWall", "Wall", Vector3.new(12, 28, 1), Vector3.new(-58, 14, -21.5))
-	block(m, "FrontWall", "Wall", Vector3.new(1, 28, 6), Vector3.new(-52, 14, -41))
-	block(m, "FrontWallUpper", "Wall", Vector3.new(1, 14.4, 16), Vector3.new(-52, 20.8, -30))
-	block(m, "Counter", "Steel", Vector3.new(3, 4, 16), Vector3.new(-52, 2, -30))
-	block(m, "CounterTop", "DarkSteel", Vector3.new(3.8, 0.4, 16.8), Vector3.new(-52, 4.2, -30))
-	block(m, "CounterStripe", "Hazard", Vector3.new(0.1, 0.5, 16), Vector3.new(-50.45, 3.4, -30))
-	for i = 0, 10 do
-		block(m, "CageBar", "DarkSteel", Vector3.new(0.2, 9, 0.2), Vector3.new(-52, 8.9, -37.6 + i * 1.52))
-	end
-	for _, y in { 3, 6.5 } do
-		block(m, "Shelf", "Steel", Vector3.new(2.4, 0.3, 14), Vector3.new(-62, y, -30))
-	end
-	for i = 0, 2 do
-		block(m, "Supply", "Olive", Vector3.new(1.8, 1.6, 2.4), Vector3.new(-62, 3.95, -35 + i * 5))
-		block(m, "Supply", "Olive", Vector3.new(1.8, 1.2, 2), Vector3.new(-62, 7.25, -34 + i * 4.5))
-	end
-	local plate = block(m, "SignPanel", "Screen", Vector3.new(0.3, 2.6, 14), Vector3.new(-51.35, 15.2, -30))
-	sign(plate, Enum.NormalId.Right, {
-		{ "REQUISITIONS", TEXT.Amber, 0.06, 0.58, HEADING },
-		{ "SUPPLY OFFICER  ·  OFF DUTY", TEXT.Dim, 0.66, 0.28, MONO },
-	})
-	local lamp = invisible(m, "RoomLight", Vector3.new(0.4, 0.4, 0.4), Vector3.new(-58, 11, -30))
-	light(lamp, "PointLight", { Color = Color3.fromRGB(255, 196, 140), Range = 14, Brightness = 0.9, Shadows = false })
+	local m = Kit.model(root, "Requisitions")
+	local wall, mid = -HALF_WIDTH, SOUTH_Z + 10
+	block(m, "Desk", STYLE.Panel, Vector3.new(3, 2.8, 10), Vector3.new(wall + 5, 1.4, mid))
+	block(m, "DeskTop", STYLE.Graphite, Vector3.new(3.4, 0.3, 10.4), Vector3.new(wall + 5, 2.95, mid))
+	block(m, "DeskGlow", STYLE.Accent, Vector3.new(0.1, 0.15, 10), Vector3.new(wall + 6.55, 2.5, mid))
+	local plate = block(m, "SignPanel", STYLE.Screen, Vector3.new(0.3, 3, 10), Vector3.new(wall + 0.15, 7, mid))
+	local gui = Kit.surface(plate, Enum.NormalId.Right)
+	framedPanel(gui, { 0.01, 0.03, 0.98, 0.94 }, 12)
+	Kit.label(gui, "REQUISITIONS", TEXT.Title, { 0.05, 0.14, 0.9, 0.36 }, HEADING)
+	Kit.panel(gui, { 0.44, 0.56, 0.12, 0.02 }, { fill = TEXT.Accent })
+	Kit.label(gui, "SUPPLY OFFICER  ·  OFF DUTY", TEXT.Dim, { 0.05, 0.64, 0.9, 0.18 }, BODY)
 end
 
-local function buildSouthEnd(root)
-	local m = model(root, "Intake")
-	for _, dx in { -13.6, 13.6 } do
-		hazardPost(m, Vector3.new(dx, 0, -43.7), 20)
+local function buildIntake(root)
+	local m = Kit.model(root, "Intake")
+	local face = SOUTH_Z + 0.3
+	local doorZ = SOUTH_Z + 0.4
+	local doorY = DOOR_HEIGHT / 2
+	for _, dx in { -(DOOR_HALF + 0.6), DOOR_HALF + 0.6 } do
+		block(m, "DoorFrame", STYLE.Graphite, Vector3.new(1.2, DOOR_HEIGHT, 0.6), Vector3.new(dx, doorY, face))
 	end
-	block(m, "DoorHeader", "Hazard", Vector3.new(28.4, 1.2, 0.6), Vector3.new(0, 20.6, -43.7))
-	for _, dx in { -6.5, 6.5 } do
-		block(m, "BlastDoor", "DarkSteel", Vector3.new(12.9, 20, 0.8), Vector3.new(dx, 10, -43.6))
+	local header = Vector3.new(DOOR_HALF * 2 + 2.4, 1.2, 0.6)
+	block(m, "DoorHeader", STYLE.Graphite, header, Vector3.new(0, DOOR_HEIGHT + 0.6, face))
+	for _, dx in { -DOOR_HALF / 2, DOOR_HALF / 2 } do
+		block(
+			m,
+			"BlastDoor",
+			STYLE.Steel,
+			Vector3.new(DOOR_HALF - 0.1, DOOR_HEIGHT, 0.8),
+			Vector3.new(dx, doorY, doorZ)
+		)
 	end
-	block(m, "DoorSeam", "HazardDark", Vector3.new(0.2, 20, 0.9), Vector3.new(0, 10, -43.6))
-	block(m, "DoorBand", "Hazard", Vector3.new(25.8, 1, 0.85), Vector3.new(0, 3, -43.6))
-	local beacon = ball(m, "DoorBeacon", "Alarm", 1.2, Vector3.new(0, 22.2, -43.4))
-	light(beacon, "PointLight", { Color = Color3.fromRGB(255, 60, 40), Range = 12, Brightness = 0.9, Shadows = false })
-	local plate = block(m, "DoorSign", "Screen", Vector3.new(16, 2.2, 0.3), Vector3.new(0, 24.4, -43.85))
-	sign(plate, Enum.NormalId.Back, {
-		{ "SURFACE ACCESS  ·  SEALED", TEXT.Alarm, 0.15, 0.7, MONO },
-	})
+	block(m, "DoorSeam", STYLE.Graphite, Vector3.new(0.2, DOOR_HEIGHT, 0.9), Vector3.new(0, doorY, doorZ))
+	block(m, "DoorBand", STYLE.Accent, Vector3.new(DOOR_HALF * 2 - 0.2, 0.2, 0.85), Vector3.new(0, 3, doorZ))
+	local signPosition = Vector3.new(0, DOOR_HEIGHT + 3.6, SOUTH_Z + 0.15)
+	local plate = block(m, "DoorSign", STYLE.Screen, Vector3.new(16, 2.2, 0.3), signPosition)
+	Kit.label(
+		Kit.surface(plate, Enum.NormalId.Back),
+		"SURFACE ACCESS  ·  SEALED",
+		TEXT.Alarm,
+		{ 0.04, 0.15, 0.92, 0.7 },
+		MONO
+	)
 
-	block(m, "SpawnPad", "Plate", Vector3.new(12, 0.06, 12), Vector3.new(0, 0.03, -34))
-	for _, dz in { -6.25, 6.25 } do
-		block(m, "PadLine", "Hazard", Vector3.new(13, 0.05, 0.5), Vector3.new(0, 0.03, -34 + dz))
-	end
-	for _, dx in { -6.25, 6.25 } do
-		block(m, "PadLine", "Hazard", Vector3.new(0.5, 0.05, 12), Vector3.new(dx, 0.03, -34))
-	end
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "HallSpawn"
-	spawn.Anchored = true
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Transparency = 1
-	spawn.CanCollide = false
-	spawn.CanQuery = false
-	spawn.CastShadow = false
-	spawn.Size = Vector3.new(10, 0.2, 10)
-	spawn.CFrame = CFrame.new(LobbyHall.SPAWN) * CFrame.Angles(0, math.pi, 0)
-	spawn.Parent = m
+	local location = Instance.new("SpawnLocation")
+	location.Name = "HallSpawn"
+	location.Anchored = true
+	location.Neutral = true
+	location.Duration = 0
+	location.Transparency = 1
+	location.CanCollide = false
+	location.CanQuery = false
+	location.CastShadow = false
+	location.Size = Vector3.new(10, 0.2, 10)
+	location.CFrame = CFrame.new(LobbyHall.SPAWN) * CFrame.Angles(0, math.pi, 0)
+	location.Parent = m
 
-	for i = 0, 7 do
-		block(m, "Locker", "Trim", Vector3.new(2.4, 7.5, 2.4), Vector3.new(62.6, 3.75, -40 + i * 2.5))
-		block(m, "LockerHandle", "Steel", Vector3.new(0.15, 0.6, 0.2), Vector3.new(61.35, 4, -39.4 + i * 2.5))
-	end
-	crate(m, Vector3.new(52, 0, -38), 0)
-	crate(m, Vector3.new(52, 0, -34.4), 6)
-	crate(m, Vector3.new(52, 3.1, -36.2), -4)
-	crate(m, Vector3.new(-58, 0, 38), 90)
-	crate(m, Vector3.new(58, 0, 38), 80)
+	planter(m, Vector3.new(-(HALF_WIDTH - 6), 0, WALL_FACE_Z - 6))
+	planter(m, Vector3.new(HALF_WIDTH - 6, 0, WALL_FACE_Z - 6))
 end
 
 function LobbyHall.build()
 	local root = Instance.new("Model")
 	root.Name = "LobbyHall"
-	buildArchitecture(root)
-	local lifts = model(root, "Lifts")
+	local architecture = Kit.model(root, "Architecture")
+	buildFloor(architecture)
+	buildCeiling(architecture)
+	buildShell(architecture)
+	buildSideWall(architecture, 1)
+	buildSideWall(architecture, -1)
+	buildSouthWall(architecture)
+	local lifts = Kit.model(root, "Lifts")
 	for index in LobbyHall.LIFT_NAMES do
 		buildLift(lifts, index)
 	end
@@ -457,60 +521,33 @@ function LobbyHall.build()
 	buildArchive(root)
 	buildLeaderboard(root)
 	buildRequisitions(root)
-	buildSouthEnd(root)
+	buildIntake(root)
 	return root
 end
 
-local function vector(v)
-	return { v.X, v.Y, v.Z }
+-- Matches the BillboardGui LiftDisplayController draws at each lift's Counter part.
+local function counterText(counter, text, color, top, height)
+	return {
+		text = text,
+		color = { color.R, color.G, color.B },
+		align = "Center",
+		face = "Front",
+		position = { 0, top },
+		extent = { 1, height },
+		size = COUNTER_SIZE,
+		cframe = { counter.CFrame:GetComponents() },
+	}
 end
 
-local function color(c)
-	return { c.R, c.G, c.B }
-end
-
--- Flat description for tools/blender/lobby_preview.py.
+-- Flat description for tools/blender/lobby_preview.py, with a stand-in for each lift's client counter.
 function LobbyHall.describe(root)
-	local parts, lights, texts = {}, {}, {}
-	for _, d in root:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 1 then
-			table.insert(parts, {
-				name = d.Name,
-				shape = if d:IsA("Part") then d.Shape.Name else "Block",
-				size = vector(d.Size),
-				cframe = { d.CFrame:GetComponents() },
-				color = color(d.Color),
-				material = d.Material.Name,
-				transparency = d.Transparency,
-			})
-		elseif d:IsA("Light") then
-			local host = d.Parent
-			table.insert(lights, {
-				class = d.ClassName,
-				color = color(d.Color),
-				brightness = d.Brightness,
-				range = d.Range,
-				angle = if d:IsA("PointLight") then nil else d.Angle,
-				face = if d:IsA("PointLight") then nil else d.Face.Name,
-				shadows = d.Shadows,
-				size = vector(host.Size),
-				cframe = { host.CFrame:GetComponents() },
-			})
-		elseif d:IsA("TextLabel") then
-			local gui = d.Parent
-			local host = gui.Parent
-			table.insert(texts, {
-				text = d.Text,
-				color = color(d.TextColor3),
-				face = gui.Face.Name,
-				position = { d.Position.X.Scale, d.Position.Y.Scale },
-				extent = { d.Size.X.Scale, d.Size.Y.Scale },
-				size = vector(host.Size),
-				cframe = { host.CFrame:GetComponents() },
-			})
-		end
+	local description = Kit.describe(root)
+	for _, lift in root.Lifts:GetChildren() do
+		local counter = lift:FindFirstChild("Counter")
+		table.insert(description.texts, counterText(counter, `0/{LobbyHall.CAPACITY}`, TEXT.Accent, 0, 0.64))
+		table.insert(description.texts, counterText(counter, "OPEN", TEXT.Dim, 0.66, 0.3))
 	end
-	return { parts = parts, lights = lights, texts = texts }
+	return description
 end
 
 return LobbyHall
